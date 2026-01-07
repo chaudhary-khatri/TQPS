@@ -47,3 +47,4 @@ node_modules
 .env.production
 build
 dist
+scripts/serviceAccountKey.json

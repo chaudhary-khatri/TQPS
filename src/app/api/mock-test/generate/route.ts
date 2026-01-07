@@ -1,16 +1,15 @@
-// src/app/api/mock-test/generate/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { db as adminDb } from '@/lib/firebaseAdmin'; 
-// 1. IMPORT CENTRALIZED USAGE UTILS
 import { checkUsageLimit, deductCreditIfUsed } from '@/lib/usageUtils';
+import { trackApiCost } from '@/lib/costTracker'; // ✅ Import Cost Tracker
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
-// 2. CONFIGURE MODEL (Gemini 2.5 Flash)
-// We use 2.5 Flash as it is the stable, high-performance standard as of Jan 2026.
+// Use 2.5-flash-lite for speed and cost-efficiency
+const MODEL_NAME = "gemini-2.5-flash-lite";
 const model = genAI.getGenerativeModel({ 
-  model: "gemini-2.5-flash-lite", 
+  model: MODEL_NAME, 
   generationConfig: {
     responseMimeType: "application/json"
   }
@@ -25,27 +24,23 @@ export async function POST(req: NextRequest) {
     }
 
     // --- 3. PROFESSIONAL USAGE CHECK ---
-    // This single line handles Paid Plans, Free Quotas, and Earned Credits logic.
     const usageCheck = await checkUsageLimit(userId, 'mock_test');
     
     if (!usageCheck.allowed) {
-      // Return 429 (Too Many Requests) if blocked
       return NextResponse.json(
         { 
           error: usageCheck.error, 
-          isLimitReached: true, // Frontend trigger for "Upgrade/Refer" modal
+          isLimitReached: true, 
           requiredAction: 'upgrade_or_refer'
         }, 
         { status: 429 }
       );
     }
-    // ------------------------------------
 
     // 4. Fetch User Profile for Personalization
     const userDoc = await adminDb.collection('users').doc(userId).get();
     const userData = userDoc.data() || {};
     
-    // Extract academic details
     const academic = userData.academic || {};
     const university = academic.university || userData.university || "Standard University";
     const course = academic.course || userData.course || "General Studies";
@@ -88,13 +83,16 @@ export async function POST(req: NextRequest) {
 
     // 6. Generate Content
     const result = await model.generateContent(prompt);
-    const responseText = result.response.text();
-    let generatedTest;
+    const response = await result.response;
+    const responseText = response.text();
+    
+    // ✅ Capture Token Usage
+    const usage = response.usageMetadata;
 
+    let generatedTest;
     try {
         generatedTest = JSON.parse(responseText);
     } catch (e) {
-        // Fallback for markdown-wrapped JSON
         const cleanText = responseText.replace(/```json|```/g, '').trim();
         generatedTest = JSON.parse(cleanText);
     }
@@ -113,15 +111,31 @@ export async function POST(req: NextRequest) {
       score: null,
       feedback: null,
       duration: duration || (questionsCount * 1.5),
-      // TRACKING: Save how they accessed this (e.g., 'free_quota', 'credit', 'plan')
       accessMethod: usageCheck.reason 
     });
 
-    // --- 8. POST-GENERATION CREDIT DEDUCTION ---
-    // If the user used a 'credit' (referral bonus), we deduct it now.
-    // If they are on a 'plan' or 'free_quota', this function does nothing.
+    // --- 8. TRACK API COST (NEW) ---
+    if (userId && usage) {
+        await trackApiCost({
+            userId: userId,
+            feature: 'mock_test_gen',
+            model: MODEL_NAME,
+            inputTokens: usage.promptTokenCount,
+            outputTokens: usage.candidatesTokenCount,
+            estReads: 1,  // Reading user profile
+            estWrites: 1, // Saving the test
+            metadata: { 
+                subject, 
+                topic, 
+                difficulty,
+                testId: testRef.id,
+                accessMethod: usageCheck.reason 
+            }
+        });
+    }
+
+    // --- 9. POST-GENERATION CREDIT DEDUCTION ---
     await deductCreditIfUsed(userId, usageCheck);
-    // -------------------------------------------
 
     return NextResponse.json({ 
       testId: testRef.id,

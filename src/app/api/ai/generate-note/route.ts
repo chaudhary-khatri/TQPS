@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { db as adminDb } from '@/lib/firebaseAdmin'; 
 import { checkUsageLimit, deductCreditIfUsed } from '@/lib/usageUtils';
+import { trackApiCost } from '@/lib/costTracker'; // ✅ Import Cost Tracker
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
-// Use 1.5-flash for speed and stability
+// Use 2.5-flash-lite for speed and cost-efficiency
+const MODEL_NAME = "gemini-2.5-flash-lite";
 const model = genAI.getGenerativeModel({ 
-  model: "gemini-2.5-flash-lite", 
+  model: MODEL_NAME, 
   generationConfig: {
     responseMimeType: "application/json"
   }
@@ -22,20 +24,16 @@ export async function POST(req: NextRequest) {
     }
 
     // --- 1. DEDUPLICATION CHECK ---
-    // If we are NOT forcing a new generation, check if this exact note already exists.
-    // This saves your API costs and User credits.
     if (!forceRegenerate) {
         const notesRef = adminDb.collection('ai_notes');
         const q = notesRef
             .where('userId', '==', userId)
-            // Normalize topic to lowercase for better matching
             .where('topic_normalized', '==', topic.toLowerCase().trim())
             .where('subject', '==', subject)
             .limit(1);
             
         const snapshot = await q.get();
         if (!snapshot.empty) {
-            // Return the EXISTING note ID
             return NextResponse.json({ 
                 noteId: snapshot.docs[0].id, 
                 message: "Note already exists" 
@@ -44,7 +42,6 @@ export async function POST(req: NextRequest) {
     }
 
     // --- 2. CREDIT & PLAN CHECK ---
-    // Ensure you use 'ai_note' here, NOT 'mock_test'
     const usageCheck = await checkUsageLimit(userId, 'ai_note');
     
     if (!usageCheck.allowed) {
@@ -71,26 +68,33 @@ export async function POST(req: NextRequest) {
       3. Use an appropriate Emoji for the note.
       4. Focus on exam-relevant details, formulas (if any), and definitions.
       5. The "content" field must be valid Markdown string.
+      6. If a concept is complex (e.g., anatomy, physics forces, chemical structures), insert a tag like  within the markdown content to trigger a diagram.
       
       OUTPUT JSON SCHEMA:
       {
         "title": "Clear Title of the Note",
         "emoji": "📚",
         "summary": "2-3 sentence overview...",
-        "content": "# Main Heading\\n\\n## Subheading\\nContent...",
+        "content": "# Main Heading\\n\\n## Subheading\\nContent...\\n
+
+[Image of DNA double helix structure]
+",
         "tags": ["tag1", "tag2"]
       }
     `;
 
     // --- 4. GENERATE CONTENT ---
     const result = await model.generateContent(prompt);
-    const responseText = result.response.text();
-    let generatedNote;
+    const response = await result.response;
+    const responseText = response.text();
+    
+    // ✅ Capture Token Usage
+    const usage = response.usageMetadata;
 
+    let generatedNote;
     try {
         generatedNote = JSON.parse(responseText);
     } catch (e) {
-        // Fallback: sometimes AI wraps JSON in markdown code blocks
         const cleanText = responseText.replace(/```json|```/g, '').trim();
         generatedNote = JSON.parse(cleanText);
     }
@@ -100,7 +104,7 @@ export async function POST(req: NextRequest) {
       userId,
       subject,
       topic,
-      topic_normalized: topic.toLowerCase().trim(), // Helper for search
+      topic_normalized: topic.toLowerCase().trim(),
       title: generatedNote.title,
       emoji: generatedNote.emoji,
       summary: generatedNote.summary,
@@ -110,15 +114,34 @@ export async function POST(req: NextRequest) {
       views: 0,
       ratingSum: 0,
       ratingCount: 0,
-      accessMethod: usageCheck.reason // Track if they used Free Quota or Credit
+      accessMethod: usageCheck.reason
     });
 
-    // --- 6. DEDUCT CREDIT ---
+    // --- 6. TRACK API COST (NEW) ---
+    if (userId && usage) {
+        await trackApiCost({
+            userId: userId,
+            feature: 'ai_note_gen',
+            model: MODEL_NAME,
+            inputTokens: usage.promptTokenCount,
+            outputTokens: usage.candidatesTokenCount,
+            estReads: 1,  // Deduplication check
+            estWrites: 1, // Saving the note
+            metadata: { 
+                subject, 
+                topic, 
+                noteId: noteRef.id,
+                accessMethod: usageCheck.reason 
+            }
+        });
+    }
+
+    // --- 7. DEDUCT CREDIT ---
     await deductCreditIfUsed(userId, usageCheck);
 
-    // --- 7. RETURN RESPONSE ---
+    // --- 8. RETURN RESPONSE ---
     return NextResponse.json({ 
-      noteId: noteRef.id, // This matches what your frontend expects
+      noteId: noteRef.id,
       ...generatedNote 
     });
 

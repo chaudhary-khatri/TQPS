@@ -8,7 +8,7 @@ import {
   Library, Filter, ArrowUp,
   Calendar, AlertCircle, FileText,
   BrainCircuit, Lightbulb, Eye, Star, 
-  WifiOff, RefreshCw // Added icons for error states
+  WifiOff, RefreshCw
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
@@ -23,7 +23,7 @@ import { debounce } from 'lodash';
 // --- COMPONENTS ---
 
 const GlassCard = ({ children, className = "", onClick }: { children: React.ReactNode; className?: string; onClick?: () => void }) => (
-  <div onClick={onClick} className={`bg-white/80 backdrop-blur-md border border-white/60 shadow-sm rounded-3xl overflow-hidden ${className}`}>
+  <div onClick={onClick} className={`bg-white/80 backdrop-blur-md border border-white/60 shadow-sm rounded-2xl md:rounded-3xl overflow-hidden ${className}`}>
     {children}
   </div>
 );
@@ -32,7 +32,7 @@ const FilterBadge = ({ active, label, onClick, icon: Icon }: any) => (
   <button 
     onClick={onClick}
     className={`
-      flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all
+      flex items-center gap-2 px-3 py-2 md:px-4 md:py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap
       ${active 
         ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200 scale-105' 
         : 'bg-white border border-indigo-50 text-slate-500 hover:bg-indigo-50 hover:text-indigo-600'}
@@ -61,14 +61,15 @@ const DuplicateModal = ({ isOpen, onClose, onForce, existingNote }: any) => {
       <motion.div 
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-indigo-100"
+        // Added mx-auto and width constraints for mobile
+        className="bg-white rounded-2xl md:rounded-3xl p-5 md:p-6 max-w-md w-full shadow-2xl border border-indigo-100 mx-4"
       >
         <div className="flex items-center gap-3 mb-4 text-amber-600 bg-amber-50 p-3 rounded-2xl">
           <AlertCircle className="w-6 h-6" />
           <h3 className="font-bold text-lg">Note Already Exists!</h3>
         </div>
         
-        <p className="text-slate-600 mb-6 leading-relaxed">
+        <p className="text-slate-600 mb-6 leading-relaxed text-sm md:text-base">
           We found an existing note for <strong>{existingNote?.title}</strong>. 
           Use the existing one to save AI credits.
         </p>
@@ -76,14 +77,14 @@ const DuplicateModal = ({ isOpen, onClose, onForce, existingNote }: any) => {
         <div className="flex flex-col gap-3">
           <button 
             onClick={onClose} 
-            className="w-full py-3.5 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center justify-center gap-2"
+            className="w-full py-3 md:py-3.5 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center justify-center gap-2"
           >
             <FileText className="w-4 h-4" /> View Existing Note
           </button>
           
           <button 
             onClick={onForce}
-            className="w-full py-3.5 bg-white border border-slate-200 text-slate-500 rounded-xl font-bold hover:bg-slate-50 hover:text-red-500 transition-all text-sm"
+            className="w-full py-3 md:py-3.5 bg-white border border-slate-200 text-slate-500 rounded-xl font-bold hover:bg-slate-50 hover:text-red-500 transition-all text-sm"
           >
             Re-generate anyway
           </button>
@@ -147,7 +148,7 @@ export default function AINotesPage() {
             where('topic_normalized', '>=', search.toLowerCase()), 
             where('topic_normalized', '<=', search.toLowerCase() + '\uf8ff'),
             limit(9)
-         );
+          );
       } else {
          const direction = sortMode === 'newest' ? 'desc' : 'asc';
          if (isLoadMore && lastDoc) {
@@ -282,39 +283,40 @@ export default function AINotesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 relative font-sans selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 relative font-sans selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden">
       
       {/* Background Decor */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-100/40 rounded-full blur-[120px] opacity-60" />
-         <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-purple-100/40 rounded-full blur-[120px] opacity-60" />
+         <div className="absolute top-0 right-0 w-[300px] md:w-[600px] h-[300px] md:h-[600px] bg-indigo-100/40 rounded-full blur-[80px] md:blur-[120px] opacity-60" />
+         <div className="absolute bottom-0 left-0 w-[250px] md:w-[500px] h-[250px] md:h-[500px] bg-purple-100/40 rounded-full blur-[80px] md:blur-[120px] opacity-60" />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-8 md:py-12">
+      <div className="max-w-7xl mx-auto px-4 py-6 md:py-12">
         
         {/* --- HEADER --- */}
-        <div className="text-center mb-10">
-           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-indigo-100 text-indigo-600 text-[10px] font-bold uppercase tracking-widest mb-4 shadow-sm">
+        <div className="text-center mb-6 md:mb-10">
+           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-indigo-100 text-indigo-600 text-[10px] font-bold uppercase tracking-widest mb-3 md:mb-4 shadow-sm">
               <Sparkles className="w-3 h-3" /> Smart Knowledge Engine
            </div>
-           <h1 className="text-3xl md:text-5xl font-black tracking-tight text-slate-900 mb-4">
+           <h1 className="text-2xl md:text-5xl font-black tracking-tight text-slate-900 mb-2 md:mb-4">
              AI Notes <span className="text-indigo-600">Generator</span>
            </h1>
-           <p className="text-slate-500 max-w-xl mx-auto text-base font-medium leading-relaxed">
+           <p className="text-slate-500 max-w-xl mx-auto text-sm md:text-base font-medium leading-relaxed px-2">
              Start typing your topic below. Our <strong>Smart System</strong> will check the library first 
              to save you time.
            </p>
         </div>
 
         {/* --- SMART FORM --- */}
-        <div className="relative max-w-4xl mx-auto mb-16 z-20">
+        <div className="relative max-w-4xl mx-auto mb-10 md:mb-16 z-20">
             <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-3xl blur-2xl opacity-10 transform scale-95 translate-y-4" />
             
-            <GlassCard className="p-8 md:p-10 border-indigo-50 shadow-2xl shadow-indigo-100/50 relative z-10">
-                <form onSubmit={handleGenerateClick} className="flex flex-col md:flex-row gap-6 items-start">
+            {/* Optimized GlassCard padding for Mobile */}
+            <GlassCard className="p-5 md:p-10 border-indigo-50 shadow-2xl shadow-indigo-100/50 relative z-10">
+                <form onSubmit={handleGenerateClick} className="flex flex-col md:flex-row gap-4 md:gap-6 items-start">
                     
                     {/* Subject */}
-                    <div className="flex-1 w-full space-y-2">
+                    <div className="flex-1 w-full space-y-1.5 md:space-y-2">
                         <label className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
                             <BookOpen className="w-3.5 h-3.5" /> Subject
                         </label>
@@ -322,13 +324,14 @@ export default function AINotesPage() {
                             value={formData.subject}
                             onChange={(e) => setFormData({...formData, subject: e.target.value})}
                             placeholder="e.g. Physics"
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-4 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all font-bold text-slate-800 text-base"
+                            // Text-base prevents iOS zoom
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 md:py-4 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all font-bold text-slate-800 text-base"
                         />
-                        {!formData.subject && <GuidingTip text="Start with a broad subject like 'Biology' or 'History'." />}
+                        {!formData.subject && <GuidingTip text="Start with a broad subject like 'Biology'." />}
                     </div>
                     
                     {/* Topic */}
-                    <div className="flex-[2] w-full space-y-2">
+                    <div className="flex-[2] w-full space-y-1.5 md:space-y-2">
                         <label className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
                             <GraduationCap className="w-3.5 h-3.5" /> Topic
                         </label>
@@ -337,7 +340,8 @@ export default function AINotesPage() {
                                 value={formData.topic}
                                 onChange={(e) => setFormData({...formData, topic: e.target.value})}
                                 placeholder="e.g. Quantum Entanglement"
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-4 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all font-bold text-slate-800 text-base"
+                                // Text-base prevents iOS zoom
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 md:py-4 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all font-bold text-slate-800 text-base"
                             />
                             {isSearching && (
                                 <div className="absolute right-4 top-1/2 -translate-y-1/2">
@@ -346,7 +350,7 @@ export default function AINotesPage() {
                             )}
                         </div>
                         {!formData.topic ? (
-                            <GuidingTip text="Be specific! Try 'Newton's Second Law' instead of just 'Motion'." />
+                            <GuidingTip text="Be specific! Try 'Newton's Second Law'." />
                         ) : (
                             isSearching ? (
                                 <p className="text-[11px] text-indigo-500 font-bold mt-1 animate-pulse">Searching existing notes...</p>
@@ -361,12 +365,12 @@ export default function AINotesPage() {
                     </div>
 
                     {/* Button */}
-                    <div className="w-full md:w-auto mt-auto pt-2">
-                         <button 
+                    <div className="w-full md:w-auto mt-2 md:mt-auto md:pt-2">
+                          <button 
                             disabled={genLoading}
                             type="submit"
                             className={`
-                                w-full px-8 py-4 rounded-xl font-bold text-base transition-all flex items-center justify-center gap-2 whitespace-nowrap min-w-[200px] h-[58px]
+                                w-full px-8 py-3.5 md:py-4 rounded-xl font-bold text-base transition-all flex items-center justify-center gap-2 whitespace-nowrap min-w-[200px] md:h-[58px]
                                 ${exactMatch 
                                 ? "bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg shadow-emerald-200" 
                                 : "bg-slate-900 text-white hover:bg-slate-800 shadow-xl"}
@@ -390,7 +394,7 @@ export default function AINotesPage() {
         <div className="max-w-7xl mx-auto">
             
             {/* Toolbar */}
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-8">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-6 mb-6 md:mb-8">
                 <div className="flex items-center gap-2">
                     <h3 className="font-bold text-lg text-slate-700 flex items-center gap-2">
                         <Library className="w-5 h-5 text-indigo-500" />
@@ -398,6 +402,7 @@ export default function AINotesPage() {
                     </h3>
                 </div>
 
+                {/* Horizontal scroll enabled for mobile filters */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto no-scrollbar">
                     <span className="text-xs font-bold text-slate-400 uppercase mr-2 hidden md:block">Sort By:</span>
                     <FilterBadge active={sortBy === 'newest'} label="Newest" icon={Calendar} onClick={() => setSortBy('newest')} />
@@ -423,11 +428,11 @@ export default function AINotesPage() {
                         </button>
                     </div>
                 ) : loadingNotes ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                         {[1,2,3].map(i => <div key={i} className="h-48 bg-white border border-slate-100 rounded-3xl animate-pulse shadow-sm" />)}
                     </div>
                 ) : notes.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                         {notes.map((note, i) => (
                             <motion.div 
                                 key={note.id || i}
@@ -438,7 +443,7 @@ export default function AINotesPage() {
                                 <GlassCard 
                                     onClick={() => router.push(`/ai-notes/${note.id}`)}
                                     className={`
-                                        p-6 h-full flex flex-col cursor-pointer group transition-all relative
+                                        p-5 md:p-6 h-full flex flex-col cursor-pointer group transition-all relative
                                         ${note.id === exactMatch?.id ? 'ring-2 ring-emerald-400 bg-emerald-50/30' : 'hover:border-indigo-300 hover:-translate-y-1 bg-white'}
                                     `}
                                 >

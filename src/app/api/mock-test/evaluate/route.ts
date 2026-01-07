@@ -2,19 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { db as adminDb } from '@/lib/firebaseAdmin';
 import { FieldValue } from 'firebase-admin/firestore';
+import { trackApiCost } from '@/lib/costTracker'; // ✅ Import Cost Tracker
 
 // Check for API Key
 const apiKey = process.env.GEMINI_API_KEY;
 const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 
+const MODEL_NAME = "gemini-2.5-flash-lite";
 const model = genAI ? genAI.getGenerativeModel({ 
-  model: "gemini-2.5-flash-lite", 
+  model: MODEL_NAME, 
   generationConfig: {
     responseMimeType: "application/json"
   }
 }) : null;
 
-// Define interfaces for type safety to prevent 'never' inference
+// Define interfaces for type safety
 interface QuestionAnalysis {
   id: string;
   explanation: string;
@@ -89,7 +91,6 @@ export async function POST(req: NextRequest) {
     const percentage = maxMarks > 0 ? (score / maxMarks) * 100 : 0;
 
     // 4. AI Feedback Generation
-    // FIXED: Explicitly typed aiResponse to avoid 'never' type inference on empty arrays
     let aiResponse: AIResponse = {
         passPrediction: percentage >= 40 ? "Pass" : "Fail",
         verdict: percentage >= 40 ? "Good" : "Needs Improvement",
@@ -124,7 +125,33 @@ export async function POST(req: NextRequest) {
 
         if (model) {
             const result = await model.generateContent(prompt);
-            const text = result.response.text();
+            const response = await result.response;
+            const text = response.text();
+            
+            // ✅ NEW: Capture Usage Stats
+            const usage = response.usageMetadata;
+
+            // ✅ NEW: Track API Cost
+            // We do NOT deduct user credits here because they already paid/used quota to GENERATE the test.
+            // This tracking is purely for Admin Dashboard analytics.
+            if (userId && usage) {
+                await trackApiCost({
+                    userId: userId,
+                    feature: 'mock_test_eval',
+                    model: MODEL_NAME,
+                    inputTokens: usage.promptTokenCount,
+                    outputTokens: usage.candidatesTokenCount,
+                    estReads: 1,  // Reading the test doc
+                    estWrites: 2, // Updating test doc + Updating user profile
+                    metadata: { 
+                        testId, 
+                        score, 
+                        percentage,
+                        subject: title || testData?.subject 
+                    }
+                });
+            }
+
             const jsonStr = text.replace(/```json|```/g, '').trim();
             aiResponse = JSON.parse(jsonStr);
         }
@@ -134,7 +161,6 @@ export async function POST(req: NextRequest) {
 
     // 5. Merge AI Explanations
     const finalDetailedAnalysis = gradedQuestions.map((q: any) => {
-        // Safe access now that Typescript knows the structure of aiResponse
         const aiAnalysis = aiResponse.questionAnalysis?.find((a) => String(a.id) === String(q.id));
 
         return {

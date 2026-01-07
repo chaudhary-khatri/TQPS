@@ -9,7 +9,7 @@ import {
   ArrowUpDown, MoreHorizontal, BarChart3, File, ArrowUpRight, ArrowDownRight,
   LayoutDashboard, PieChart as PieChartIcon, 
   History, AlertTriangle, CheckCircle2, GraduationCap, Map,
-  Filter, Clock, Check, Sparkles, Eye, UserPlus
+  Filter, Clock, Check, Sparkles, Eye, UserPlus, X
 } from "lucide-react";
 import { 
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend 
@@ -19,7 +19,6 @@ import { clsx } from "clsx";
 import { motion, AnimatePresence } from "framer-motion";
 
 // --- Design Component: Glass Card ---
-// FIXED: Added 'style' to the interface and props to allow dynamic styling
 interface GlassCardProps {
   children: React.ReactNode;
   className?: string;
@@ -39,7 +38,7 @@ const GlassCard = ({ children, className = "", delay = 0, style, onClick }: Glas
       relative overflow-hidden
       bg-white/70 backdrop-blur-xl 
       border border-white/40 shadow-[0_8px_30px_rgb(0,0,0,0.04)]
-      rounded-3xl p-6
+      rounded-2xl md:rounded-3xl p-4 md:p-6
       ${className}
     `}
   >
@@ -115,15 +114,12 @@ const useFirestoreCollection = <T extends { id: string }>(collectionName: string
           if (collectionName === 'blogs') {
              const dataPromises = snapshot.docs.map(async (doc) => {
               const itemData = { id: doc.id, ...doc.data() } as any;
-              
               const likesQuery = query(collection(db, collectionName, doc.id, 'likes'));
               const likesSnapshot = await getDocs(likesQuery);
               itemData.likes = likesSnapshot.size;
-              
               const commentsQuery = query(collection(db, collectionName, doc.id, 'comments'));
               const commentsSnapshot = await getDocs(commentsQuery);
               itemData.commentsCount = commentsSnapshot.size;
-              
               return itemData as T;
             });
             const fetchedData = await Promise.all(dataPromises);
@@ -177,7 +173,7 @@ const useFirestoreCollection = <T extends { id: string }>(collectionName: string
   return { data, loading, error, retry };
 };
 
-// --- COMPONENT: StatsCard ---
+// --- COMPONENT: StatsCard (Optimized for 2x2 Grid) ---
 const StatsCard = ({
   title,
   value,
@@ -196,30 +192,31 @@ const StatsCard = ({
   colorClass?: string;
 }) => {
   if (loading) {
-    return <div className="h-[140px] w-full animate-pulse rounded-3xl bg-white/50 border border-white/40"></div>;
+    return <div className="h-[120px] md:h-[140px] w-full animate-pulse rounded-2xl md:rounded-3xl bg-white/50 border border-white/40"></div>;
   }
 
   return (
-    <GlassCard className="flex flex-col justify-between group hover:shadow-md transition-all duration-300">
-      <div className="flex justify-between items-start mb-4">
-        <div className={`p-3 rounded-2xl ${colorClass}`}>
-          {icon}
+    <GlassCard className="flex flex-col justify-between group hover:shadow-md transition-all duration-300 !p-4 md:!p-6 h-full">
+      <div className="flex justify-between items-start mb-3 md:mb-4">
+        <div className={`p-2 md:p-3 rounded-xl md:rounded-2xl ${colorClass}`}>
+          {/* Clone icon to adjust size on mobile - FIX: Cast to ReactElement<any> */}
+          {React.cloneElement(icon as React.ReactElement<any>, { size: 18, className: "md:w-6 md:h-6" })}
         </div>
         {change && changeType && (
             <span
-              className={clsx("flex items-center text-xs font-bold px-2 py-1 rounded-full", {
+              className={clsx("flex items-center text-[10px] md:text-xs font-bold px-1.5 py-0.5 md:px-2 md:py-1 rounded-full", {
                 "bg-emerald-100 text-emerald-700": changeType === "increase",
                 "bg-rose-100 text-rose-700": changeType === "decrease",
               })}
             >
-              {changeType === "increase" ? <ArrowUpRight size={12} className="mr-1" /> : <ArrowDownRight size={12} className="mr-1" />}
+              {changeType === "increase" ? <ArrowUpRight size={10} className="mr-0.5 md:mr-1" /> : <ArrowDownRight size={10} className="mr-0.5 md:mr-1" />}
               {change}
             </span>
         )}
       </div>
       <div>
-        <h4 className="text-slate-500 font-medium text-sm mb-1">{title}</h4>
-        <h3 className="text-2xl md:text-3xl font-bold text-slate-800 tracking-tight">{value}</h3>
+        <h4 className="text-slate-500 font-medium text-xs md:text-sm mb-0.5 md:mb-1 truncate">{title}</h4>
+        <h3 className="text-xl md:text-3xl font-bold text-slate-800 tracking-tight">{value}</h3>
       </div>
     </GlassCard>
   );
@@ -228,14 +225,14 @@ const StatsCard = ({
 // --- COMPONENT: UniversityChart ---
 const UniversityChart = ({ title, data, colors }: { title: string, data: UniversityData[], colors: string[] }) => {
   return (
-    <GlassCard className="flex flex-col h-full min-h-[350px]">
-      <div className="mb-6 flex items-center justify-between">
-        <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-          <PieChartIcon className="h-5 w-5 text-indigo-500" />
+    <GlassCard className="flex flex-col h-full min-h-[300px] md:min-h-[350px]">
+      <div className="mb-4 md:mb-6 flex items-center justify-between">
+        <h3 className="text-base md:text-lg font-bold text-slate-900 flex items-center gap-2">
+          <PieChartIcon className="h-4 w-4 md:h-5 md:w-5 text-indigo-500" />
           {title}
         </h3>
       </div>
-      <div className="flex-grow w-full h-64">
+      <div className="flex-grow w-full h-56 md:h-64">
         {data.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -243,8 +240,8 @@ const UniversityChart = ({ title, data, colors }: { title: string, data: Univers
                 data={data}
                 cx="50%"
                 cy="50%"
-                innerRadius={60}
-                outerRadius={80}
+                innerRadius={50}
+                outerRadius={70}
                 paddingAngle={5}
                 dataKey="value"
               >
@@ -261,7 +258,7 @@ const UniversityChart = ({ title, data, colors }: { title: string, data: Univers
                 height={36} 
                 iconType="circle"
                 iconSize={8}
-                formatter={(value) => <span className="text-xs text-slate-500 font-medium ml-1">{value}</span>}
+                formatter={(value) => <span className="text-[10px] md:text-xs text-slate-500 font-medium ml-1">{value}</span>}
               />
             </PieChart>
           </ResponsiveContainer>
@@ -275,26 +272,28 @@ const UniversityChart = ({ title, data, colors }: { title: string, data: Univers
   );
 };
 
-// --- HELPER: Tracker Specific Stat Card ---
+// --- HELPER: Tracker Specific Stat Card (Optimized) ---
 const TrackerStatCard = ({ title, count, subtitle, type, onClick }: { title: string, count: number, subtitle: string, type: 'critical' | 'warning' | 'good', onClick?: () => void }) => (
   <div 
     onClick={onClick}
-    className={`p-4 rounded-2xl border transition-all cursor-pointer hover:scale-[1.02] active:scale-95 ${
+    className={`p-3 md:p-4 rounded-2xl border transition-all cursor-pointer hover:scale-[1.02] active:scale-95 h-full flex flex-col justify-between ${
       type === 'critical' ? 'bg-red-50 border-red-100 text-red-900' :
       type === 'warning' ? 'bg-amber-50 border-amber-100 text-amber-900' :
       'bg-emerald-50 border-emerald-100 text-emerald-900'
     }`}
   >
     <div className="flex justify-between items-start mb-2">
-      <h4 className={`text-xs font-bold uppercase tracking-wider ${
+      <h4 className={`text-[10px] md:text-xs font-bold uppercase tracking-wider ${
         type === 'critical' ? 'text-red-700' : type === 'warning' ? 'text-amber-700' : 'text-emerald-700'
       }`}>{title}</h4>
-      {type === 'critical' ? <AlertCircle size={16} className="text-red-500" /> :
-       type === 'warning' ? <Clock size={16} className="text-amber-500" /> :
-       <CheckCircle2 size={16} className="text-emerald-500" />}
+      {type === 'critical' ? <AlertCircle size={14} className="text-red-500" /> :
+       type === 'warning' ? <Clock size={14} className="text-amber-500" /> :
+       <CheckCircle2 size={14} className="text-emerald-500" />}
     </div>
-    <p className="text-3xl font-black">{count}</p>
-    <p className="text-xs opacity-80 mt-1 font-medium">{subtitle}</p>
+    <div>
+        <p className="text-2xl md:text-3xl font-black">{count}</p>
+        <p className="text-[10px] md:text-xs opacity-80 mt-0.5 font-medium truncate">{subtitle}</p>
+    </div>
   </div>
 );
 
@@ -316,11 +315,7 @@ const ContentTracker = ({ papers, notes }: { papers: RepositoryItem[], notes: Re
       if (!uniMap[uni]) uniMap[uni] = { subjects: {} };
       if (!uniMap[uni].subjects[sub]) {
         uniMap[uni].subjects[sub] = { 
-          name: sub, 
-          count: 0, 
-          lastUpload: null, 
-          daysSince: -1,
-          status: 'empty' 
+          name: sub, count: 0, lastUpload: null, daysSince: -1, status: 'empty' 
         };
       }
 
@@ -344,229 +339,144 @@ const ContentTracker = ({ papers, notes }: { papers: RepositoryItem[], notes: Re
 
       subjects.forEach(s => {
         if (!s.lastUpload) {
-            s.daysSince = -1;
-            s.status = 'empty';
-            emptySubjects++;
+            s.daysSince = -1; s.status = 'empty'; emptySubjects++;
         } else {
             const now = new Date();
             const diffTime = Math.abs(now.getTime() - s.lastUpload.getTime());
             s.daysSince = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-            if (s.daysSince > 365) { 
-                s.status = 'outdated';
-                uniOutdated++;
-                outdatedSubjects++;
-            } else {
-                s.status = 'active';
-                uniActive++;
-                activeSubjects++;
-            }
+            if (s.daysSince > 365) { s.status = 'outdated'; uniOutdated++; outdatedSubjects++; } 
+            else { s.status = 'active'; uniActive++; activeSubjects++; }
         }
       });
 
       subjects.sort((a, b) => {
         const priority = { empty: 0, outdated: 1, active: 2 };
-        if (priority[a.status] !== priority[b.status]) {
-            return priority[a.status] - priority[b.status];
-        }
+        if (priority[a.status] !== priority[b.status]) return priority[a.status] - priority[b.status];
         return a.name.localeCompare(b.name);
       });
 
       const totalSubjects = subjects.length;
       const freshnessScore = totalSubjects > 0 ? Math.round((uniActive / totalSubjects) * 100) : 0;
 
-      return {
-        university: uniName,
-        totalItems,
-        activeCount: uniActive,
-        outdatedCount: uniOutdated,
-        freshnessScore,
-        subjects
-      };
+      return { university: uniName, totalItems, activeCount: uniActive, outdatedCount: uniOutdated, freshnessScore, subjects };
     });
 
-    const sortedResult = result.sort((a, b) => a.freshnessScore - b.freshnessScore);
-
-    return { 
-        stats: sortedResult, 
-        globalStats: { emptySubjects, outdatedSubjects, activeSubjects } 
-    };
-
+    return { stats: result.sort((a, b) => a.freshnessScore - b.freshnessScore), globalStats: { emptySubjects, outdatedSubjects, activeSubjects } };
   }, [papers, notes, trackerType]);
 
-  const filteredStats = filterMode === 'all' 
-    ? stats 
-    : stats.filter(u => u.freshnessScore < 100);
+  const filteredStats = filterMode === 'all' ? stats : stats.filter(u => u.freshnessScore < 100);
 
   const getStatusBadge = (status: string, days: number) => {
-    if (status === 'empty') {
-        return (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 bg-red-100 text-red-700 rounded-lg w-fit ml-auto border border-red-200">
-             <AlertCircle size={12} className="shrink-0" />
-             <div className="flex flex-col text-right leading-none">
-                <span className="text-[10px] font-extrabold uppercase">Missing</span>
-                <span className="text-[9px] opacity-80">0 uploads</span>
-             </div>
-          </div>
-        );
-    }
-    if (status === 'outdated') {
-      return (
-        <div className="flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg w-fit ml-auto border border-amber-200">
-           <Clock size={12} className="shrink-0" />
-           <div className="flex flex-col text-right leading-none">
-                <span className="text-[10px] font-extrabold uppercase">Old Content</span>
-                <span className="text-[9px] opacity-80">{days}d ago</span>
-           </div>
-        </div>
-      );
-    }
-    return (
-        <div className="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-lg w-fit ml-auto border border-emerald-200">
-           <CheckCircle2 size={12} className="shrink-0" />
-           <span className="text-[10px] font-bold uppercase">Active</span>
-        </div>
-    );
+    if (status === 'empty') return <div className="flex items-center gap-1.5 px-2 py-0.5 bg-red-100 text-red-700 rounded-lg w-fit ml-auto border border-red-200"><AlertCircle size={10} /><span className="text-[9px] font-extrabold uppercase">Missing</span></div>;
+    if (status === 'outdated') return <div className="flex items-center gap-1.5 px-2 py-0.5 bg-amber-50 text-amber-700 rounded-lg w-fit ml-auto border border-amber-200"><Clock size={10} /><div className="flex flex-col text-right leading-none"><span className="text-[9px] font-extrabold uppercase">Old</span><span className="text-[8px] opacity-80">{days}d</span></div></div>;
+    return <div className="flex items-center gap-1.5 px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-lg w-fit ml-auto border border-emerald-200"><CheckCircle2 size={10} /><span className="text-[9px] font-bold uppercase">Active</span></div>;
   };
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-         <div className="md:col-span-4 mb-2">
-            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <Map className="h-6 w-6 text-indigo-600" /> 
+    <div className="space-y-6 md:space-y-8">
+      {/* Tracker Grid: 2x2 on mobile, 4 cols on desktop */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+         <div className="col-span-2 md:col-span-4 mb-1 md:mb-2">
+            <h2 className="text-lg md:text-xl font-bold text-slate-900 flex items-center gap-2">
+                <Map className="h-5 w-5 md:h-6 md:w-6 text-indigo-600" /> 
                 {trackerType === 'papers' ? 'Question Paper' : 'Notes'} Tracker
             </h2>
-            <p className="text-sm text-slate-500">Overview of content gaps and update requirements.</p>
+            <p className="text-xs md:text-sm text-slate-500">Overview of content gaps and update requirements.</p>
          </div>
 
-         <TrackerStatCard 
-            title="Critical Gaps" 
-            count={globalStats.emptySubjects} 
-            subtitle="Subjects with 0 content" 
-            type="critical"
-            onClick={() => setFilterMode('attention')}
-         />
-         <TrackerStatCard 
-            title="Needs Refresh" 
-            count={globalStats.outdatedSubjects} 
-            subtitle="Not updated in >1 year" 
-            type="warning"
-            onClick={() => setFilterMode('attention')}
-         />
-         <TrackerStatCard 
-            title="Active Subjects" 
-            count={globalStats.activeSubjects} 
-            subtitle="Up to date content" 
-            type="good"
-         />
+         <TrackerStatCard title="Critical Gaps" count={globalStats.emptySubjects} subtitle="Empty subjects" type="critical" onClick={() => setFilterMode('attention')} />
+         <TrackerStatCard title="Needs Refresh" count={globalStats.outdatedSubjects} subtitle=">1 year old" type="warning" onClick={() => setFilterMode('attention')} />
+         <TrackerStatCard title="Active Subjects" count={globalStats.activeSubjects} subtitle="Up to date" type="good" />
          
-         <GlassCard className="flex flex-col justify-center gap-3 !p-4 bg-white/50">
+         <GlassCard className="flex flex-col justify-center gap-2 md:gap-3 !p-3 md:!p-4 bg-white/50 col-span-2 md:col-span-1">
             <div className="flex bg-slate-100 p-1 rounded-lg">
-                <button onClick={() => setTrackerType('papers')} className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${trackerType === 'papers' ? 'bg-white shadow text-indigo-600' : 'text-slate-500'}`}>Papers</button>
-                <button onClick={() => setTrackerType('notes')} className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${trackerType === 'notes' ? 'bg-white shadow text-indigo-600' : 'text-slate-500'}`}>Notes</button>
+                <button onClick={() => setTrackerType('papers')} className={`flex-1 py-1.5 text-[10px] md:text-xs font-bold rounded-md transition-all ${trackerType === 'papers' ? 'bg-white shadow text-indigo-600' : 'text-slate-500'}`}>Papers</button>
+                <button onClick={() => setTrackerType('notes')} className={`flex-1 py-1.5 text-[10px] md:text-xs font-bold rounded-md transition-all ${trackerType === 'notes' ? 'bg-white shadow text-indigo-600' : 'text-slate-500'}`}>Notes</button>
             </div>
             <button 
                 onClick={() => setFilterMode(filterMode === 'all' ? 'attention' : 'all')}
-                className={`w-full py-2 text-xs font-bold rounded-lg border flex items-center justify-center gap-2 transition-all ${filterMode === 'attention' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'}`}
+                className={`w-full py-1.5 md:py-2 text-[10px] md:text-xs font-bold rounded-lg border flex items-center justify-center gap-2 transition-all ${filterMode === 'attention' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'}`}
             >
-                <Filter size={12} /> {filterMode === 'all' ? 'Show All' : 'Show Priority Only'}
+                <Filter size={12} /> {filterMode === 'all' ? 'Show All' : 'Show Priority'}
             </button>
          </GlassCard>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3 md:space-y-4">
         {filteredStats.length === 0 ? (
-           <div className="text-center py-16 bg-white/40 rounded-3xl border border-white/60">
-             <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Sparkles size={28} />
+           <div className="text-center py-12 bg-white/40 rounded-3xl border border-white/60">
+             <div className="w-12 h-12 md:w-16 md:h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                <Sparkles size={24} />
              </div>
-             <h3 className="text-lg font-bold text-slate-800">Everything looks good!</h3>
-             <p className="text-slate-500 text-sm">No items match your current filter criteria.</p>
-             {filterMode === 'attention' && (
-                 <button onClick={() => setFilterMode('all')} className="mt-4 text-indigo-600 font-bold text-xs hover:underline">View All Universities</button>
-             )}
+             <h3 className="text-base md:text-lg font-bold text-slate-800">Everything looks good!</h3>
+             <p className="text-slate-500 text-xs md:text-sm">No items match your current filter criteria.</p>
+             {filterMode === 'attention' && (<button onClick={() => setFilterMode('all')} className="mt-3 text-indigo-600 font-bold text-xs hover:underline">View All Universities</button>)}
            </div>
         ) : (
           filteredStats.map((uni) => (
-            // Style prop is now accepted by GlassCard
             <GlassCard key={uni.university} className="!p-0 overflow-hidden transition-all duration-300 hover:shadow-md group border-l-4" style={{ borderLeftColor: uni.freshnessScore < 50 ? '#f43f5e' : uni.freshnessScore < 80 ? '#f59e0b' : '#10b981' }}>
               <div 
                 onClick={() => setExpandedUni(expandedUni === uni.university ? null : uni.university)}
-                className="p-5 flex flex-col md:flex-row md:items-center gap-6 cursor-pointer hover:bg-slate-50/80 transition-colors bg-white/40"
+                className="p-4 md:p-5 flex flex-col md:flex-row md:items-center gap-4 md:gap-6 cursor-pointer hover:bg-slate-50/80 transition-colors bg-white/40"
               >
-                <div className="flex items-start gap-4 flex-1">
-                   <div className="p-3 bg-white border border-slate-100 rounded-xl text-slate-700 shadow-sm">
-                      <GraduationCap size={20} />
+                <div className="flex items-start gap-3 md:gap-4 flex-1">
+                   <div className="p-2 md:p-3 bg-white border border-slate-100 rounded-lg md:rounded-xl text-slate-700 shadow-sm">
+                      <GraduationCap size={18} className="md:w-5 md:h-5" />
                    </div>
-                   <div>
-                      <h3 className="font-bold text-slate-800 text-base">{uni.university}</h3>
-                      <div className="flex items-center gap-3 mt-1">
-                          <span className="text-xs text-slate-500 font-medium">{uni.totalItems} Items</span>
+                   <div className="flex-1 min-w-0">
+                      <h3 className="font-bold text-slate-800 text-sm md:text-base truncate">{uni.university}</h3>
+                      <div className="flex items-center gap-2 md:gap-3 mt-1">
+                          <span className="text-[10px] md:text-xs text-slate-500 font-medium">{uni.totalItems} Items</span>
                           <div className="flex gap-1">
-                              {uni.subjects.some(s => s.status === 'empty') && <span className="w-2 h-2 rounded-full bg-red-500" title="Has empty subjects"></span>}
-                              {uni.subjects.some(s => s.status === 'outdated') && <span className="w-2 h-2 rounded-full bg-amber-500" title="Has outdated subjects"></span>}
+                              {uni.subjects.some(s => s.status === 'empty') && <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-red-500" title="Has empty subjects"></span>}
+                              {uni.subjects.some(s => s.status === 'outdated') && <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-amber-500" title="Has outdated subjects"></span>}
                           </div>
                       </div>
+                   </div>
+                   <div className="md:hidden">
+                        <ChevronDown size={18} className={`text-slate-400 transition-transform duration-300 ${expandedUni === uni.university ? 'rotate-180 text-indigo-600' : ''}`} />
                    </div>
                 </div>
 
                 <div className="flex-1 md:max-w-xs w-full">
-                    <div className="flex justify-between text-[10px] font-bold uppercase tracking-wide mb-1.5">
+                    <div className="flex justify-between text-[9px] md:text-[10px] font-bold uppercase tracking-wide mb-1">
                         <span className="text-slate-400">Content Health</span>
                         <span className={uni.freshnessScore < 50 ? "text-red-600" : "text-emerald-600"}>{uni.freshnessScore}% Healthy</span>
                     </div>
-                    <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
+                    <div className="h-1.5 md:h-2.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
                         <div className="h-full bg-emerald-500" style={{ width: `${(uni.activeCount / uni.subjects.length) * 100}%` }} />
                         <div className="h-full bg-amber-400" style={{ width: `${(uni.outdatedCount / uni.subjects.length) * 100}%` }} />
                         <div className="h-full bg-red-500" style={{ width: `${((uni.subjects.length - uni.activeCount - uni.outdatedCount) / uni.subjects.length) * 100}%` }} />
                     </div>
                 </div>
                 
-                <div className="flex justify-end md:w-8">
+                <div className="hidden md:flex justify-end md:w-8">
                     <ChevronDown size={20} className={`text-slate-400 transition-transform duration-300 ${expandedUni === uni.university ? 'rotate-180 text-indigo-600' : ''}`} />
                 </div>
               </div>
 
               <AnimatePresence>
                 {expandedUni === uni.university && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    className="border-t border-slate-100 bg-slate-50/50"
-                  >
+                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="border-t border-slate-100 bg-slate-50/50">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-sm">
-                        <thead className="bg-slate-100/50 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
+                      <table className="w-full text-left text-xs md:text-sm">
+                        <thead className="bg-slate-100/50 text-slate-500 font-semibold text-[10px] md:text-[11px] uppercase tracking-wider">
                           <tr>
-                            <th className="px-6 py-3 pl-8">Subject</th>
-                            <th className="px-6 py-3">Last Activity</th>
-                            <th className="px-6 py-3 text-right">Count</th>
-                            <th className="px-6 py-3 text-right">Status</th>
-                            <th className="px-6 py-3 text-right pr-8">Action</th>
+                            <th className="px-4 md:px-6 py-2 md:py-3 pl-4 md:pl-8">Subject</th>
+                            <th className="px-4 md:px-6 py-2 md:py-3 text-right">Status</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                            {uni.subjects.map(sub => (
                              <tr key={sub.name} className={`transition-colors ${sub.status === 'empty' ? 'bg-red-50/30' : 'hover:bg-white'}`}>
-                               <td className="px-6 py-4 pl-8 font-medium text-slate-700">{sub.name}</td>
-                               <td className="px-6 py-4 text-slate-500 text-xs">
-                                 {sub.lastUpload ? sub.lastUpload.toLocaleDateString() : <span className="text-red-400 font-medium">Never</span>}
+                               <td className="px-4 md:px-6 py-3 md:py-4 pl-4 md:pl-8 font-medium text-slate-700">
+                                   <div className="flex flex-col">
+                                        <span>{sub.name}</span>
+                                        <span className="text-[10px] text-slate-400 font-normal md:hidden">{sub.count} items • {sub.lastUpload ? 'Updated' : 'Never'}</span>
+                                   </div>
                                </td>
-                               <td className="px-6 py-4 text-right">
-                                  <span className="font-mono text-xs font-bold text-slate-600">{sub.count}</span>
-                               </td>
-                               <td className="px-6 py-4">
+                               <td className="px-4 md:px-6 py-3 md:py-4 text-right">
                                     {getStatusBadge(sub.status, sub.daysSince)}
-                               </td>
-                               <td className="px-6 py-4 text-right pr-8">
-                                   <button 
-                                     onClick={() => toast('Go to upload tab to add content', { icon: '📝' })}
-                                     className="text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:underline flex items-center justify-end gap-1 ml-auto"
-                                   >
-                                     Upload <ArrowUpRight size={10} />
-                                   </button>
                                </td>
                              </tr>
                            ))}
@@ -584,7 +494,7 @@ const ContentTracker = ({ papers, notes }: { papers: RepositoryItem[], notes: Re
   );
 };
 
-// --- COMPONENT: DashboardTabs ---
+// --- COMPONENT: DashboardTabs (Scrollable on Mobile) ---
 const DashboardTabs = ({ activeTab, setActiveTab, errors }: { activeTab: string; setActiveTab: (tab: TabType) => void; errors: { [key: string]: Error | null }; }) => {
   const tabs = [
     { id: "overview", label: "Overview", icon: <BarChart3 size={16} /> },
@@ -597,7 +507,7 @@ const DashboardTabs = ({ activeTab, setActiveTab, errors }: { activeTab: string;
   ];
 
   return (
-    <div className="flex space-x-2 overflow-x-auto pb-2 no-scrollbar mb-6">
+    <div className="flex space-x-2 overflow-x-auto pb-2 no-scrollbar mb-4 md:mb-6">
         {tabs.map(tab => {
           const hasError = errors[tab.id as keyof typeof errors] !== null && errors[tab.id as keyof typeof errors] !== undefined;
           const isActive = activeTab === tab.id;
@@ -606,7 +516,7 @@ const DashboardTabs = ({ activeTab, setActiveTab, errors }: { activeTab: string;
               key={tab.id}
               onClick={() => setActiveTab(tab.id as TabType)}
               className={`
-                px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center shrink-0 transition-all
+                px-3 py-2 md:px-4 md:py-2.5 rounded-xl text-xs md:text-sm font-semibold flex items-center shrink-0 transition-all
                 ${isActive 
                   ? "bg-slate-900 text-white shadow-lg shadow-slate-900/20" 
                   : "bg-white/60 text-slate-500 hover:bg-white hover:text-slate-800 border border-transparent hover:border-slate-200"
@@ -614,8 +524,9 @@ const DashboardTabs = ({ activeTab, setActiveTab, errors }: { activeTab: string;
               `}
             >
               <span className="mr-2 relative">
-                  {tab.icon}
-                  {hasError && <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full animate-pulse"></span>}
+                  {/* Clone to resize icon - FIX: Cast to ReactElement<any> */}
+                  {React.cloneElement(tab.icon as React.ReactElement<any>, { size: 14, className: "md:w-4 md:h-4" })}
+                  {hasError && <span className="absolute -top-1 -right-1 w-1.5 h-1.5 md:w-2 md:h-2 bg-red-500 rounded-full animate-pulse"></span>}
               </span>
               {tab.label}
             </button>
@@ -625,10 +536,11 @@ const DashboardTabs = ({ activeTab, setActiveTab, errors }: { activeTab: string;
   );
 };
 
-// --- COMPONENT: ResponsiveList ---
+// --- COMPONENT: ResponsiveList (Smart Search) ---
 const ResponsiveList = ({ title, data, columns, loading = false, onItemClick }: { title: string; data: any[]; columns: { header: string; accessor: string; isNumeric?: boolean }[]; loading?: boolean; onItemClick?: (item: any) => void; }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [sortConfig, setSortConfig] = useState<SortConfig>(null);
+    const [isSearchFocused, setIsSearchFocused] = useState(false); // Mobile focus state
 
     const sortedAndFilteredData = useMemo(() => {
         let sortedData = [...data];
@@ -669,20 +581,25 @@ const ResponsiveList = ({ title, data, columns, loading = false, onItemClick }: 
 
     return (
         <GlassCard className="!p-0 overflow-hidden">
-            <div className="px-6 py-5 border-b border-white/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white/30 backdrop-blur-sm">
-                <h3 className="text-lg font-bold text-slate-900 shrink-0 flex items-center gap-2">
+            <div className="px-4 md:px-6 py-4 md:py-5 border-b border-white/40 flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4 bg-white/30 backdrop-blur-sm">
+                <h3 className="text-base md:text-lg font-bold text-slate-900 shrink-0 flex items-center gap-2">
                     {title} 
-                    <span className="px-2 py-0.5 rounded-full bg-slate-200/50 text-slate-600 text-xs font-semibold">{sortedAndFilteredData.length}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-slate-200/50 text-slate-600 text-[10px] md:text-xs font-semibold">{sortedAndFilteredData.length}</span>
                 </h3>
-                <div className="relative w-full sm:max-w-xs group">
+                
+                {/* Smart Expandable Search Input */}
+                <div className={`relative w-full md:max-w-xs group transition-all duration-300 ${isSearchFocused ? 'scale-100' : 'scale-100'}`}>
                     <input 
                         type="text" 
                         placeholder="Search..." 
                         value={searchTerm} 
                         onChange={e => setSearchTerm(e.target.value)} 
-                        className="w-full pl-10 pr-4 py-2 bg-white/50 border border-white/60 rounded-xl text-sm focus:ring-2 focus:ring-indigo-100 focus:border-indigo-400 transition-all outline-none placeholder:text-slate-400" 
+                        onFocus={() => setIsSearchFocused(true)}
+                        onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
+                        className="w-full pl-9 pr-4 py-2 bg-white/50 border border-white/60 rounded-xl text-sm focus:ring-2 focus:ring-indigo-100 focus:border-indigo-400 transition-all outline-none placeholder:text-slate-400" 
                     />
                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+                    {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"><X size={14} /></button>}
                 </div>
             </div>
 
@@ -691,33 +608,39 @@ const ResponsiveList = ({ title, data, columns, loading = false, onItemClick }: 
                     {[...Array(5)].map((_, i) => <div key={i} className="h-12 bg-slate-100 rounded-xl animate-pulse"></div>)}
                 </div>
             ) : sortedAndFilteredData.length === 0 ? ( 
-                <div className="text-center py-20 px-6">
-                    <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="text-center py-16 px-6">
+                    <div className="w-12 h-12 md:w-16 md:h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
                         <FileText size={24} className="text-slate-300" />
                     </div>
-                    <h4 className="text-lg font-bold text-slate-800">No Items Found</h4>
-                    <p className="mt-1 text-sm text-slate-500">{searchTerm ? 'Try adjusting your search filters.' : 'This collection is currently empty.'}</p>
+                    <h4 className="text-sm md:text-lg font-bold text-slate-800">No Items Found</h4>
+                    <p className="mt-1 text-xs md:text-sm text-slate-500">{searchTerm ? 'Try adjusting your search filters.' : 'This collection is currently empty.'}</p>
                 </div>
             ) : (
                 <>
-                <div className="md:hidden p-4 grid grid-cols-1 gap-4">
-                    {sortedAndFilteredData.map(item => (
-                        <div key={item.id} className="p-4 bg-white/40 border border-white/50 rounded-2xl hover:bg-white transition-colors space-y-3 shadow-sm" onClick={() => onItemClick?.(item)}>
+                {/* Mobile Card List View */}
+                <div className="md:hidden p-3 grid grid-cols-1 gap-3">
+                    {sortedAndFilteredData.slice(0, 5).map(item => (
+                        <div key={item.id} className="p-4 bg-white/40 border border-white/50 rounded-2xl hover:bg-white transition-colors space-y-2 shadow-sm active:scale-[0.98]" onClick={() => onItemClick?.(item)}>
                             <div className="flex justify-between items-start">
-                                <p className="text-base font-bold text-slate-800 truncate pr-2">{item[columns[0].accessor]}</p>
-                                <button className="text-slate-400 hover:text-slate-600"><MoreHorizontal size={18} /></button>
+                                <p className="text-sm font-bold text-slate-800 truncate pr-2 w-10/12">{item[columns[0].accessor]}</p>
+                                <button className="text-slate-400 hover:text-slate-600"><MoreHorizontal size={16} /></button>
                             </div>
-                            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                            <div className="grid grid-cols-2 gap-x-2 gap-y-1">
                                 {columns.slice(1).map(col => (
                                     <div key={col.accessor}>
-                                        <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wide">{col.header}</p>
-                                        <p className="text-sm font-medium text-slate-600 truncate">{formatValue(item[col.accessor], col.isNumeric)}</p>
+                                        <p className="text-[9px] text-slate-400 uppercase font-bold tracking-wide">{col.header}</p>
+                                        <p className="text-xs font-medium text-slate-600 truncate">{formatValue(item[col.accessor], col.isNumeric)}</p>
                                     </div>
                                 ))}
                             </div>
                         </div>
                     ))}
+                    {sortedAndFilteredData.length > 5 && (
+                        <p className="text-center text-xs text-slate-400 py-2">Showing 5 of {sortedAndFilteredData.length} items. Switch to specific tab for more.</p>
+                    )}
                 </div>
+                
+                {/* Desktop Table View */}
                 <div className="hidden md:block overflow-x-auto">
                     <table className="min-w-full divide-y divide-white/40">
                         <thead className="bg-slate-50/50">
@@ -752,27 +675,64 @@ const ResponsiveList = ({ title, data, columns, loading = false, onItemClick }: 
     );
 };
 
-// --- COMPONENT: DateRangeFilter ---
+// --- COMPONENT: DateRangeFilter (Collapsible for Mobile) ---
 const DateRangeFilter = ({ dateRange, setDateRange }: { dateRange: number; setDateRange: (days: number) => void }) => {
+  const [isOpen, setIsOpen] = useState(false);
   const ranges = [ { label: '7 Days', value: 7 }, { label: '30 Days', value: 30 }, { label: '90 Days', value: 90 }, { label: 'All Time', value: 9999 } ];
+  
+  const selectedLabel = ranges.find(r => r.value === dateRange)?.label || 'Filter';
+
   return (
-    <GlassCard className="!p-2 !rounded-2xl mb-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <div className="flex items-center text-sm font-semibold text-slate-600 px-3">
-          <Calendar size={16} className="mr-2 text-indigo-500" />
-          Filter Timeline
-      </div>
-      <div className="flex flex-wrap gap-1 p-1 bg-slate-100/50 rounded-xl w-full sm:w-auto">
-          {ranges.map(range => (
-              <button 
-                key={range.value} 
-                onClick={() => setDateRange(range.value)} 
-                className={`flex-1 sm:flex-none px-4 py-1.5 text-xs font-bold rounded-lg transition-all ${dateRange === range.value ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                  {range.label}
-              </button>
-          ))}
-      </div>
-    </GlassCard>
+    <div className="relative z-20">
+        {/* Mobile Toggle Button */}
+        <button 
+            onClick={() => setIsOpen(!isOpen)}
+            className="md:hidden flex items-center gap-2 px-3 py-2 bg-white/60 backdrop-blur border border-white/60 rounded-xl text-xs font-bold text-indigo-600 shadow-sm"
+        >
+            <Calendar size={14} />
+            <span>{selectedLabel}</span>
+            <ChevronDown size={12} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        </button>
+
+        {/* Dropdown for Mobile / Inline for Desktop */}
+        <div className={`
+            absolute top-full right-0 mt-2 min-w-[140px] md:static md:mt-0 md:w-auto
+            bg-white md:bg-transparent rounded-2xl shadow-xl md:shadow-none p-2 md:p-0 border border-slate-100 md:border-none
+            flex flex-col md:flex-row gap-1 md:gap-2
+            transition-all origin-top-right
+            ${isOpen ? 'scale-100 opacity-100' : 'scale-95 opacity-0 pointer-events-none md:scale-100 md:opacity-100 md:pointer-events-auto'}
+        `}>
+             <GlassCard className="hidden md:flex !p-2 !rounded-2xl items-center gap-3">
+                <div className="flex items-center text-sm font-semibold text-slate-600 px-3">
+                    <Calendar size={16} className="mr-2 text-indigo-500" />
+                    Timeline
+                </div>
+                <div className="flex gap-1 p-1 bg-slate-100/50 rounded-xl">
+                    {ranges.map(range => (
+                        <button key={range.value} onClick={() => setDateRange(range.value)} className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${dateRange === range.value ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+                            {range.label}
+                        </button>
+                    ))}
+                </div>
+             </GlassCard>
+
+             {/* Mobile List Items inside Dropdown */}
+             <div className="md:hidden flex flex-col gap-1">
+                {ranges.map(range => (
+                    <button 
+                        key={range.value} 
+                        onClick={() => { setDateRange(range.value); setIsOpen(false); }} 
+                        className={`px-3 py-2 text-xs font-bold rounded-lg text-left transition-all ${dateRange === range.value ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50'}`}
+                    >
+                        {range.label}
+                    </button>
+                ))}
+             </div>
+        </div>
+        
+        {/* Overlay to close on mobile */}
+        {isOpen && <div className="fixed inset-0 z-[-1] md:hidden" onClick={() => setIsOpen(false)} />}
+    </div>
   );
 };
 
@@ -837,28 +797,16 @@ export default function AdminDashboardPage() {
   }, []);
 
   const errors = useMemo(() => ({ 
-      papers: papersError, 
-      notes: notesError, 
-      blogs: blogsError, 
-      community: communityError, 
-      'ai-notes': aiNotesError, 
-      overview: papersError || notesError || blogsError || communityError || aiNotesError 
+      papers: papersError, notes: notesError, blogs: blogsError, community: communityError, 'ai-notes': aiNotesError, overview: papersError || notesError || blogsError || communityError || aiNotesError 
   }), [papersError, notesError, blogsError, communityError, aiNotesError]);
 
   const isLoading = loadingPapers || loadingNotes || loadingBlogs || loadingCommunity || loadingAiNotes;
 
   const { currentMetrics, changePercentages, papersUnivData, notesUnivData } = useMemo(() => {
-    
     const getUniversityDistribution = (items: RepositoryItem[]) => {
         const counts: Record<string, number> = {};
-        items.forEach(item => {
-            const uni = item.university || 'Unknown';
-            counts[uni] = (counts[uni] || 0) + 1;
-        });
-        return Object.entries(counts)
-            .map(([name, value]) => ({ name, value }))
-            .sort((a, b) => b.value - a.value)
-            .slice(0, 5);
+        items.forEach(item => { const uni = item.university || 'Unknown'; counts[uni] = (counts[uni] || 0) + 1; });
+        return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 5);
     };
 
     const calculateMetrics = (items: RepositoryItem[], collection: string): any => {
@@ -917,10 +865,7 @@ export default function AdminDashboardPage() {
     const currentPapers = currentPeriodItems.filter(i => i.collectionType === 'papers');
     const currentNotes = currentPeriodItems.filter(i => i.collectionType === 'notes');
 
-    const papersUnivData = getUniversityDistribution(currentPapers);
-    const notesUnivData = getUniversityDistribution(currentNotes);
-
-    return { currentMetrics, changePercentages, papersUnivData, notesUnivData };
+    return { currentMetrics, changePercentages, papersUnivData: getUniversityDistribution(currentPapers), notesUnivData: getUniversityDistribution(currentNotes) };
   }, [papers, notes, blogs, community, aiNotes, dateRangeDays]);
 
   const handleItemClick = (item: RepositoryItem) => { toast.success(`Viewing: ${item.title}`); };
@@ -932,13 +877,8 @@ export default function AdminDashboardPage() {
     const tabError = errors[activeTab as keyof typeof errors];
     if (tabError) {
         const retryFn = { 
-            papers: retryPapers, 
-            notes: retryNotes, 
-            blogs: retryBlogs, 
-            community: retryCommunity, 
-            'ai-notes': retryAiNotes,
-            overview: handleRefreshAll, 
-            tracker: handleRefreshAll 
+            papers: retryPapers, notes: retryNotes, blogs: retryBlogs, community: retryCommunity, 'ai-notes': retryAiNotes,
+            overview: handleRefreshAll, tracker: handleRefreshAll 
         }[activeTab];
         return <ErrorState message={tabError.message} onRetry={retryFn} />;
     }
@@ -946,72 +886,36 @@ export default function AdminDashboardPage() {
     switch(activeTab) {
         case 'overview':
             return (
-                <div className="space-y-8">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
-                        <StatsCard title="Total Views" value={totalViews.toLocaleString()} icon={<Eye size={20} />} loading={false} colorClass="bg-cyan-50 text-cyan-600" />
-                        <StatsCard title="Unique Visitors" value={uniqueVisitors.toLocaleString()} icon={<UserPlus size={20} />} loading={false} colorClass="bg-teal-50 text-teal-600" />
-                        <StatsCard title="Total Papers" value={currentMetrics.papers.total?.toLocaleString() || 0} icon={<FileText size={20} />} change={changePercentages.papers.total.value} changeType={changePercentages.papers.total.type as any} loading={isLoading} colorClass="bg-blue-50 text-blue-600" />
-                        <StatsCard title="Total Notes" value={currentMetrics.notes.total?.toLocaleString() || 0} icon={<BookOpen size={20} />} change={changePercentages.notes.total.value} changeType={changePercentages.notes.total.type as any} loading={isLoading} colorClass="bg-amber-50 text-amber-600" />
-                        <StatsCard title="AI Notes" value={currentMetrics.aiNotes.total?.toLocaleString() || 0} icon={<Sparkles size={20} />} change={changePercentages.aiNotes.total.value} changeType={changePercentages.aiNotes.total.type as any} loading={isLoading} colorClass="bg-violet-50 text-violet-600" />
-                        <StatsCard title="Total Blogs" value={currentMetrics.blogs.total?.toLocaleString() || 0} icon={<MessageSquare size={20} />} change={changePercentages.blogs.total.value} changeType={changePercentages.blogs.total.type as any} loading={isLoading} colorClass="bg-purple-50 text-purple-600" />
-                        <StatsCard title="Community Posts" value={currentMetrics.community.totalPosts?.toLocaleString() || 0} icon={<Users size={20} />} change={changePercentages.community.totalPosts.value} changeType={changePercentages.community.totalPosts.type as any} loading={isLoading} colorClass="bg-emerald-50 text-emerald-600" />
+                <div className="space-y-6 md:space-y-8">
+                    {/* 2x2 Grid for Mobile (col-span-1), 7 cols for Desktop */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 md:gap-4">
+                        <StatsCard title="Total Views" value={totalViews.toLocaleString()} icon={<Eye />} loading={false} colorClass="bg-cyan-50 text-cyan-600" />
+                        <StatsCard title="Visitors" value={uniqueVisitors.toLocaleString()} icon={<UserPlus />} loading={false} colorClass="bg-teal-50 text-teal-600" />
+                        <StatsCard title="Papers" value={currentMetrics.papers.total?.toLocaleString() || 0} icon={<FileText />} change={changePercentages.papers.total.value} changeType={changePercentages.papers.total.type as any} loading={isLoading} colorClass="bg-blue-50 text-blue-600" />
+                        <StatsCard title="Notes" value={currentMetrics.notes.total?.toLocaleString() || 0} icon={<BookOpen />} change={changePercentages.notes.total.value} changeType={changePercentages.notes.total.type as any} loading={isLoading} colorClass="bg-amber-50 text-amber-600" />
+                        <StatsCard title="AI Notes" value={currentMetrics.aiNotes.total?.toLocaleString() || 0} icon={<Sparkles />} change={changePercentages.aiNotes.total.value} changeType={changePercentages.aiNotes.total.type as any} loading={isLoading} colorClass="bg-violet-50 text-violet-600" />
+                        <StatsCard title="Blogs" value={currentMetrics.blogs.total?.toLocaleString() || 0} icon={<MessageSquare />} change={changePercentages.blogs.total.value} changeType={changePercentages.blogs.total.type as any} loading={isLoading} colorClass="bg-purple-50 text-purple-600" />
+                        <StatsCard title="Community" value={currentMetrics.community.totalPosts?.toLocaleString() || 0} icon={<Users />} change={changePercentages.community.totalPosts.value} changeType={changePercentages.community.totalPosts.type as any} loading={isLoading} colorClass="bg-emerald-50 text-emerald-600" />
                     </div>
                     
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                         <UniversityChart title="Papers by University" data={papersUnivData} colors={CHART_COLORS} />
                         <UniversityChart title="Notes by University" data={notesUnivData} colors={CHART_COLORS} />
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
                         <ResponsiveList title="Recent AI Notes" data={aiNotes.slice(0, 5)} columns={[{ header: "Topic", accessor: "title" }, { header: "Subject", accessor: "subject" }]} loading={loadingAiNotes} onItemClick={handleItemClick}/>
                         <ResponsiveList title="Recent Papers" data={papers.slice(0, 5)} columns={[{ header: "Title", accessor: "title" }, { header: "Course", accessor: "course" }, { header: "Downloads", accessor: "downloads", isNumeric: true }]} loading={loadingPapers} onItemClick={handleItemClick}/>
                     </div>
                 </div>
             );
-        case 'tracker':
-            return <ContentTracker papers={papers} notes={notes} />;
-        case 'papers':
-            return <ResponsiveList 
-                title="All Papers" 
-                data={papers} 
-                columns={[
-                    { header: "Title", accessor: "title" }, 
-                    { header: "University", accessor: "university" }, 
-                    { header: "Subject", accessor: "subject" }, 
-                    { header: "Views", accessor: "views", isNumeric: true }, 
-                    { header: "Downloads", accessor: "downloads", isNumeric: true }
-                ]} 
-                loading={loadingPapers} 
-                onItemClick={handleItemClick}
-            />;
-        case 'notes':
-            return <ResponsiveList 
-                title="All Notes" 
-                data={notes} 
-                columns={[
-                    { header: "Title", accessor: "title" }, 
-                    { header: "University", accessor: "university" }, 
-                    { header: "Subject", accessor: "subject" }, 
-                    { header: "Views", accessor: "views", isNumeric: true }, 
-                    { header: "Downloads", accessor: "downloads", isNumeric: true }
-                ]} 
-                loading={loadingNotes} 
-                onItemClick={handleItemClick}
-            />;
-        case 'ai-notes': 
-            return <ResponsiveList title="All AI Generated Notes" data={aiNotes} columns={[{ header: "Topic", accessor: "title" }, { header: "Subject", accessor: "subject" }, { header: "Views", accessor: "views", isNumeric: true }, { header: "Likes", accessor: "likes", isNumeric: true }]} loading={loadingAiNotes} onItemClick={handleItemClick}/>;
-        case 'blogs':
-            return <ResponsiveList title="All Blogs" data={blogs} columns={[{ header: "Title", accessor: "title" }, { header: "Views", accessor: "views", isNumeric: true }, { header: "Likes", accessor: "likes", isNumeric: true }, { header: "Comments", accessor: "commentsCount", isNumeric: true }]} loading={loadingBlogs} onItemClick={handleItemClick}/>;
-        case 'community':
-            return <ResponsiveList title="Community Posts" data={community} columns={[
-                { header: "Title", accessor: "title" }, 
-                { header: "Author", accessor: "authorName" },
-                { header: "Views", accessor: "views", isNumeric: true },
-                { header: "Likes", accessor: "likes", isNumeric: true }, 
-                { header: "Comments", accessor: "comments", isNumeric: true }
-            ]} loading={loadingCommunity} onItemClick={handleItemClick}/>;
-        default:
-            return null;
+        case 'tracker': return <ContentTracker papers={papers} notes={notes} />;
+        case 'papers': return <ResponsiveList title="All Papers" data={papers} columns={[{ header: "Title", accessor: "title" }, { header: "University", accessor: "university" }, { header: "Subject", accessor: "subject" }, { header: "Views", accessor: "views", isNumeric: true }]} loading={loadingPapers} onItemClick={handleItemClick} />;
+        case 'notes': return <ResponsiveList title="All Notes" data={notes} columns={[{ header: "Title", accessor: "title" }, { header: "University", accessor: "university" }, { header: "Subject", accessor: "subject" }, { header: "Views", accessor: "views", isNumeric: true }]} loading={loadingNotes} onItemClick={handleItemClick} />;
+        case 'ai-notes': return <ResponsiveList title="All AI Generated Notes" data={aiNotes} columns={[{ header: "Topic", accessor: "title" }, { header: "Subject", accessor: "subject" }, { header: "Views", accessor: "views", isNumeric: true }, { header: "Likes", accessor: "likes", isNumeric: true }]} loading={loadingAiNotes} onItemClick={handleItemClick}/>;
+        case 'blogs': return <ResponsiveList title="All Blogs" data={blogs} columns={[{ header: "Title", accessor: "title" }, { header: "Views", accessor: "views", isNumeric: true }, { header: "Likes", accessor: "likes", isNumeric: true }, { header: "Comments", accessor: "commentsCount", isNumeric: true }]} loading={loadingBlogs} onItemClick={handleItemClick}/>;
+        case 'community': return <ResponsiveList title="Community Posts" data={community} columns={[{ header: "Title", accessor: "title" }, { header: "Author", accessor: "authorName" }, { header: "Views", accessor: "views", isNumeric: true }, { header: "Likes", accessor: "likes", isNumeric: true }, { header: "Comments", accessor: "comments", isNumeric: true }]} loading={loadingCommunity} onItemClick={handleItemClick}/>;
+        default: return null;
     }
   }
 
@@ -1029,24 +933,25 @@ export default function AdminDashboardPage() {
 
         <div className="min-h-screen p-4 sm:p-6 lg:p-8 font-sans text-slate-800">
             <div className="max-w-7xl mx-auto">
-                <header className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+                <header className="flex flex-row items-center justify-between mb-6 md:mb-8 gap-4">
                     <div>
-                        <div className="flex items-center gap-2 mb-1">
-                            <LayoutDashboard className="h-6 w-6 text-indigo-600" />
-                            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Admin Dashboard</h1>
+                        <div className="flex items-center gap-3 ">
+                            <LayoutDashboard className="h-5 w-5 md:h-5 md:w-5 text-indigo-600" />
+                            <h1 className="text-lg md:text-3xl font-bold text-slate-900 tracking-tight">Admin Dashboard</h1>
                         </div>
-                        <p className="text-slate-500 text-sm">Manage content and view platform analytics.</p>
                     </div>
                     
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 md:gap-3">
+                        {/* Modified: Toggle Expansion Button for Timelines (Mobile) */}
                         <DateRangeFilter dateRange={dateRangeDays} setDateRange={setDateRangeDays} />
+                        
                         <button 
                             onClick={handleRefreshAll} 
-                            className="p-3 bg-white/60 hover:bg-white text-indigo-600 rounded-2xl shadow-sm border border-white/60 hover:shadow-md transition-all flex items-center justify-center"
+                            className="p-2 md:p-3 bg-white/60 hover:bg-white text-indigo-600 rounded-xl md:rounded-2xl shadow-sm border border-white/60 hover:shadow-md transition-all flex items-center justify-center"
                             title="Refresh Data"
                             disabled={isLoading}
                         >
-                            <RefreshCw size={20} className={isLoading ? 'animate-spin' : ''} />
+                            <RefreshCw size={18} className={`md:w-5 md:h-5 ${isLoading ? 'animate-spin' : ''}`} />
                         </button>
                     </div>
                 </header>

@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, Profiler } from "react";
 import { db, auth } from "@/lib/firebaseConfig";
 import { collection, query, onSnapshot, orderBy } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import Link from "next/link";
 import { 
   Plus, Search, MessageCircle, Heart, 
-  Filter, User, Clock, Layers
+  Filter, User, Clock, Users2,
+  PersonStanding,
+  LucidePersonStanding
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
@@ -148,9 +150,9 @@ export default function CommunityFeed() {
                 className="flex items-center gap-3 mb-2"
               >
                 <div className="p-2.5 bg-indigo-600 rounded-xl text-white shadow-lg shadow-indigo-200">
-                  <Layers className="h-6 w-6" />
+                  <Users2 className="h-6 w-6" />
                 </div>
-                <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
+                <h1 className="text-2xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
                   Community <span className="text-indigo-600">Hub</span>
                 </h1>
               </motion.div>

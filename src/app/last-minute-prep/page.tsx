@@ -26,7 +26,8 @@ const GlassCard = ({ children, className = "" }: { children: React.ReactNode; cl
       relative overflow-hidden
       bg-white/80 backdrop-blur-xl 
       border border-white/40 shadow-[0_8px_30px_rgb(0,0,0,0.04)]
-      rounded-3xl p-6 md:p-8
+      rounded-2xl md:rounded-3xl 
+      p-5 md:p-8
       ${className}
     `}
   >
@@ -61,14 +62,14 @@ const SelectionCard = ({
       type="button"
       onClick={onClick}
       className={`
-        flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all duration-200 w-full h-full text-center
+        flex flex-col items-center justify-center p-3 md:p-4 rounded-xl md:rounded-2xl border-2 transition-all duration-200 w-full h-full text-center
         ${selected ? 'shadow-md transform scale-[1.02]' : 'border-slate-100 bg-white hover:bg-slate-50 text-slate-600'}
         ${colorClasses[color]}
       `}
     >
-      <Icon className={`w-6 h-6 mb-2 ${selected ? 'text-current' : 'text-slate-400'}`} />
-      <span className="font-bold text-sm">{title}</span>
-      {subtitle && <span className="text-[10px] opacity-70 mt-1">{subtitle}</span>}
+      <Icon className={`w-5 h-5 md:w-6 md:h-6 mb-1.5 md:mb-2 ${selected ? 'text-current' : 'text-slate-400'}`} />
+      <span className="font-bold text-xs md:text-sm">{title}</span>
+      {subtitle && <span className="text-[10px] opacity-70 mt-0.5 md:mt-1">{subtitle}</span>}
     </button>
   );
 };
@@ -232,7 +233,7 @@ export default function LastMinutePrepPage() {
       if (!response.ok) {
           // If limit reached, show specific error
           if (data.isLimitReached) {
-             throw new Error(data.error || "Limit reached");
+              throw new Error(data.error || "Limit reached");
           }
           throw new Error(data.error || 'Failed to generate');
       }
@@ -252,7 +253,8 @@ export default function LastMinutePrepPage() {
   };
 
   return (
-    <div className="min-h-screen relative font-sans text-slate-800 p-4 flex items-center justify-center">
+    // Changed: flex-col and padding adjustments for mobile scrollability
+    <div className="min-h-screen relative font-sans text-slate-800 flex flex-col items-center md:justify-center pt-8 pb-10 px-4 md:p-4">
       
       {/* Background Ambience */}
       <div className="fixed inset-0 -z-10 bg-[#F5F7FA]">
@@ -279,10 +281,10 @@ export default function LastMinutePrepPage() {
               
               <h3 className="text-2xl font-bold text-slate-800 mb-2">Exam Rescue AI</h3>
               <motion.p 
-                 key={loadingText}
-                 initial={{ opacity: 0, y: 5 }}
-                 animate={{ opacity: 1, y: 0 }}
-                 className="text-slate-500 font-medium min-h-[24px]"
+                  key={loadingText}
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-slate-500 font-medium min-h-[24px]"
               >
                 {loadingText}
               </motion.p>
@@ -293,13 +295,13 @@ export default function LastMinutePrepPage() {
           {appState === 'input' && (
             <GlassCard key="input">
               {/* Header */}
-              <div className="flex items-center justify-between mb-8">
+              <div className="flex items-center justify-between mb-6 md:mb-8">
                 <div>
-                   <h1 className="text-2xl md:text-3xl font-bold text-slate-900 flex items-center gap-2">
-                     <Sparkles className="w-6 h-6 text-indigo-500 fill-current" />
+                   <h1 className="text-xl md:text-3xl font-bold text-slate-900 flex items-center gap-2">
+                     <Sparkles className="w-5 h-5 md:w-6 md:h-6 text-indigo-500 fill-current" />
                      Last Minute Prep
                    </h1>
-                   <p className="text-slate-500 mt-1">AI-Powered Exam Strategy & Roadmap.</p>
+                   <p className="text-sm md:text-base text-slate-500 mt-1">AI-Powered Exam Strategy & Roadmap.</p>
                 </div>
                 <div className="hidden md:block">
                    <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center border border-indigo-100">
@@ -308,17 +310,17 @@ export default function LastMinutePrepPage() {
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-8">
+              <form onSubmit={handleSubmit} className="space-y-6 md:space-y-8">
                 
                 {/* Personalization Context */}
-                <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 rounded-2xl p-4 flex items-start gap-4">
-                  <div className="bg-white p-2.5 rounded-xl shadow-sm">
-                    <GraduationCap className="w-6 h-6 text-indigo-600" />
+                <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 rounded-xl md:rounded-2xl p-3 md:p-4 flex items-start gap-3 md:gap-4">
+                  <div className="bg-white p-2 rounded-lg md:rounded-xl shadow-sm flex-shrink-0">
+                    <GraduationCap className="w-5 h-5 md:w-6 md:h-6 text-indigo-600" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-indigo-900">Student Profile</h3>
+                    <h3 className="text-xs md:text-sm font-bold text-indigo-900">Student Profile</h3>
                     {loadingProfile ? (
-                        <div className="h-4 w-48 bg-indigo-200/50 rounded animate-pulse mt-1"></div>
+                        <div className="h-4 w-32 md:w-48 bg-indigo-200/50 rounded animate-pulse mt-1"></div>
                     ) : (
                         <p className="text-xs md:text-sm text-indigo-700 mt-0.5 leading-relaxed">
                             Generating strategy for <strong>{formData.course || "General"}</strong> at <strong>{formData.university || "University"}</strong>.
@@ -330,7 +332,7 @@ export default function LastMinutePrepPage() {
                 {/* Section 1: Academic Details */}
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
+                    <div className="space-y-1.5 md:space-y-2">
                       <label className="text-sm font-bold text-slate-700">Subject Name</label>
                       <div className="relative group">
                         <BookOpen className="absolute left-3.5 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
@@ -339,19 +341,20 @@ export default function LastMinutePrepPage() {
                           value={formData.subject}
                           onChange={handleChange}
                           placeholder="e.g. Computer Networks"
-                          className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium"
+                          // text-base used to prevent iOS zoom
+                          className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium text-base md:text-sm"
                           required
                         />
                       </div>
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-1.5 md:space-y-2">
                         <label className="text-sm font-bold text-slate-700">Semester</label>
                         <div className="relative">
                             <select
                                 name="semester"
                                 value={formData.semester}
                                 onChange={handleChange}
-                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all appearance-none font-medium cursor-pointer"
+                                className="w-full px-4 py-3 pl-4 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all appearance-none font-medium cursor-pointer text-base md:text-sm"
                                 required
                             >
                                 <option value="" disabled>Select Semester</option>
@@ -368,34 +371,34 @@ export default function LastMinutePrepPage() {
                   
                   {/* Hidden/Auto-filled fields (University/Course) */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <div className="space-y-2">
-                        <label className="text-sm font-bold text-slate-700">University</label>
-                        <div className="relative group">
+                      <div className="space-y-1.5 md:space-y-2">
+                         <label className="text-sm font-bold text-slate-700">University or Board</label>
+                         <div className="relative group">
                             <School className="absolute left-3.5 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
                             <input 
                                 name="university"
                                 value={formData.university}
                                 onChange={handleChange}
                                 placeholder="e.g. Mumbai University"
-                                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium"
+                                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium text-base md:text-sm"
                                 required
                             />
-                        </div>
-                     </div>
-                     <div className="space-y-2">
-                        <label className="text-sm font-bold text-slate-700">Course</label>
-                        <div className="relative group">
+                         </div>
+                      </div>
+                      <div className="space-y-1.5 md:space-y-2">
+                         <label className="text-sm font-bold text-slate-700">Course or Class</label>
+                         <div className="relative group">
                             <Bookmark className="absolute left-3.5 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
                             <input 
                                 name="course"
                                 value={formData.course}
                                 onChange={handleChange}
                                 placeholder="e.g. B.Tech"
-                                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium"
+                                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium text-base md:text-sm"
                                 required
                             />
-                        </div>
-                     </div>
+                         </div>
+                      </div>
                   </div>
                 </div>
 
@@ -406,7 +409,7 @@ export default function LastMinutePrepPage() {
                     <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
                         <Clock size={16} className="text-indigo-500" /> Time Remaining
                     </label>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
                         <SelectionCard 
                             title="Panic Mode" 
                             subtitle="< 5 Hours"
@@ -451,7 +454,7 @@ export default function LastMinutePrepPage() {
 
                 <button 
                   type="submit"
-                  className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold text-lg hover:bg-slate-800 hover:shadow-xl hover:shadow-slate-900/20 transition-all active:scale-[0.99] flex items-center justify-center gap-2 group"
+                  className="w-full py-3.5 md:py-4 bg-blue-900 text-white rounded-xl md:rounded-2xl font-bold text-base md:text-lg hover:bg-slate-800 hover:shadow-xl hover:shadow-slate-900/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 group"
                 >
                   <Sparkles className="w-5 h-5 group-hover:-translate-y-1 transition-transform text-amber-400" />
                   Generate Roadmap

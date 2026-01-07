@@ -3,12 +3,13 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, Variants } from "framer-motion"; // Added Variants type import
+import { motion, Variants, AnimatePresence } from "framer-motion";
 import { 
-  FileText, BookOpen, Laptop, LayoutDashboard, 
+  FileText, Laptop, LayoutDashboard, 
   Users, IndianRupee, ChevronRight, 
   ShieldCheck, ArrowRight, HelpCircle, Phone, 
-  Info, Lock, FileSignature, Sparkles, Bot, Library, Rss 
+  Info, Lock, FileSignature, Sparkles, Bot, Library, Rss,
+  Zap, MoveRight
 } from "lucide-react";
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Pagination, EffectFade } from 'swiper/modules';
@@ -20,32 +21,93 @@ import 'swiper/css/effect-fade';
 // --- CONFIGURATION ---
 
 const CORE_SERVICES = [
-  { id: "prep", title: "Exam Rescue", icon: <Sparkles className="w-5 h-5 md:w-6 md:h-6 text-rose-600" />, bg: "bg-rose-50", href: "/last-minute-prep", isNew: true },
-  { id: "ai-notes", title: "AI Notes", icon: <Bot className="w-5 h-5 md:w-6 md:h-6 text-purple-600" />, bg: "bg-purple-50", href: "/ai-notes", isNew: true },
-  { id: "notes", title: "Notes", icon: <Library className="w-5 h-5 md:w-6 md:h-6 text-indigo-600" />, bg: "bg-indigo-50", href: "/notes", isNew: false },
-  { id: "tests", title: "AI Mock Test", icon: <Laptop className="w-5 h-5 md:w-6 md:h-6 text-amber-600" />, bg: "bg-amber-50", href: "/mock-test", isNew: false },
-  { id: "papers", title: "Papers", icon: <FileText className="w-5 h-5 md:w-6 md:h-6 text-blue-600" />, bg: "bg-blue-50", href: "/question-papers", isNew: false },
-  { id: "forum", title: "Community", icon: <Users className="w-5 h-5 md:w-6 md:h-6 text-teal-600" />, bg: "bg-teal-50", href: "/forum", isNew: false },
+  { id: "prep", title: "Exam Rescue", icon: <Sparkles className="w-6 h-6 text-rose-600" />, bg: "from-rose-100 to-rose-50", border: "border-rose-200", href: "/last-minute-prep", isNew: true },
+  { id: "ai-notes", title: "AI Notes", icon: <Bot className="w-6 h-6 text-purple-600" />, bg: "from-purple-100 to-purple-50", border: "border-purple-200", href: "/ai-notes", isNew: true },
+  { id: "notes", title: "Notes", icon: <Library className="w-6 h-6 text-indigo-600" />, bg: "from-indigo-100 to-indigo-50", border: "border-indigo-200", href: "/notes", isNew: false },
+  { id: "tests", title: "Mock Test", icon: <Laptop className="w-6 h-6 text-amber-600" />, bg: "from-amber-100 to-amber-50", border: "border-amber-200", href: "/mock-test", isNew: false },
+  { id: "papers", title: "Papers", icon: <FileText className="w-6 h-6 text-blue-600" />, bg: "from-blue-100 to-blue-50", border: "border-blue-200", href: "/question-papers", isNew: false },
+  { id: "forum", title: "Forum", icon: <Users className="w-6 h-6 text-teal-600" />, bg: "from-teal-100 to-teal-50", border: "border-teal-200", href: "/forum", isNew: false },
 ];
 
 const HELP_LINKS = [
+  { title: "What's New", href: "/whats-new", icon: <Zap size={18} />, color: "text-rose-600", bg: "bg-rose-50" },
   { title: "About Us", href: "/about", icon: <Info size={18} />, color: "text-blue-600", bg: "bg-blue-50" },
   { title: "Contact", href: "/contact", icon: <Phone size={18} />, color: "text-emerald-600", bg: "bg-emerald-50" },
   { title: "FAQ", href: "/faq", icon: <HelpCircle size={18} />, color: "text-amber-600", bg: "bg-amber-50" },
-  { title: "Privacy", href: "/privacy-policy", icon: <Lock size={18} />, color: "text-purple-600", bg: "bg-purple-50" },
-  { title: "Terms", href: "/terms-and-conditions", icon: <FileSignature size={18} />, color: "text-slate-600", bg: "bg-slate-100" },
+  { title: "Privacy", href: "/legal/privacy-policy", icon: <Lock size={18} />, color: "text-purple-600", bg: "bg-purple-50" },
+  { title: "Terms", href: "/legal/terms", icon: <FileSignature size={18} />, color: "text-slate-600", bg: "bg-slate-100" },
+];
+
+const FEATURE_CARDS = [
+  {
+    id: "prep",
+    title: "Last Minute Prep",
+    desc: "Exams tomorrow? Don't panic. Our AI analyzes patterns to generate a prioritized roadmap.",
+    href: "/last-minute-prep",
+    icon: <Sparkles className="w-8 h-8 md:w-10 md:h-10 text-white" />,
+    gradient: "from-rose-500 to-orange-600",
+    cta: "Generate Roadmap",
+    colSpan: "md:col-span-2 lg:col-span-2",
+    badge: "AI Powered"
+  },
+  {
+    id: "ai-notes",
+    title: "AI Smart Notes",
+    desc: "Generate concise summaries instantly. Turn any topic into easy bullet points.",
+    href: "/ai-notes",
+    icon: <Bot className="w-8 h-8 md:w-10 md:h-10 text-white" />,
+    gradient: "from-purple-600 to-indigo-600",
+    cta: "Try Now",
+    colSpan: "md:col-span-1",
+  },
+  {
+    id: "mock-test",
+    title: "AI Mock Tests",
+    desc: "Adaptive tests that mimic real exam conditions with instant grading.",
+    href: "/mock-test",
+    icon: <Laptop className="w-8 h-8 md:w-10 md:h-10 text-white" />,
+    gradient: "from-amber-500 to-orange-500",
+    cta: "Start Test",
+    colSpan: "md:col-span-1",
+  },
+  {
+    id: "papers",
+    title: "Papers Archive",
+    desc: "The largest collection of verified past question papers.",
+    href: "/question-papers",
+    icon: <FileText className="w-8 h-8 md:w-10 md:h-10 text-white" />,
+    gradient: "from-blue-500 to-cyan-500",
+    cta: "Browse Papers",
+    colSpan: "md:col-span-1",
+  },
+  {
+    id: "blog",
+    title: "Student Blog",
+    desc: "Study tips, exam strategies, and career guidance tailored for you.",
+    href: "/blogs",
+    icon: <Rss className="w-8 h-8 md:w-10 md:h-10 text-white" />,
+    gradient: "from-teal-500 to-emerald-500",
+    cta: "Read Articles",
+    colSpan: "md:col-span-1",
+  },
+  {
+    id: "rewards",
+    title: "Earn Rewards",
+    desc: "Upload notes and papers. Earn money for every approved submission.",
+    href: "/ResourceSubmissionPortal",
+    icon: <IndianRupee className="w-8 h-8 md:w-10 md:h-10 text-white" />,
+    gradient: "from-emerald-600 to-teal-800",
+    cta: "Start Earning",
+    colSpan: "md:col-span-1 md:col-span-2 lg:col-span-1",
+  }
 ];
 
 // --- ANIMATION VARIANTS ---
-// FIXED: Explicitly typed as Variants to satisfy TypeScript strict mode
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-      delayChildren: 0.2
-    }
+    transition: { staggerChildren: 0.1, delayChildren: 0.2 }
   }
 };
 
@@ -106,23 +168,42 @@ const HeroCarousel = () => {
   );
 };
 
+// NEW: iOS Style Service Widget with advanced animations
 const ServiceWidget = ({ item }: { item: typeof CORE_SERVICES[0] }) => (
-  <Link 
-    href={item.href}
-    className="group flex flex-col items-center justify-center p-3 md:p-5 rounded-2xl transition-all duration-300 hover:bg-white hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:-translate-y-1 relative border border-transparent hover:border-white/60"
-  >
-    <div className={`w-12 h-12 md:w-16 md:h-16 rounded-2xl flex items-center justify-center mb-2 md:mb-3 transition-transform duration-300 group-hover:scale-110 shadow-sm ${item.bg}`}>
-      {item.icon}
-    </div>
-    <span className="text-[10px] md:text-sm font-bold text-slate-600 text-center leading-tight group-hover:text-slate-900 transition-colors">
-      {item.title}
-    </span>
-    
-    {item.isNew && (
-      <span className="absolute -top-1 -right-1 md:top-1 md:right-1 px-1.5 py-0.5 bg-rose-500 text-white text-[8px] md:text-[10px] font-bold rounded-full uppercase tracking-wider shadow-sm animate-pulse border border-white">
-        New
+  <Link href={item.href} className="block relative group">
+    <motion.div
+      whileHover={{ scale: 1.05, y: -4 }}
+      whileTap={{ scale: 0.90 }}
+      transition={{ type: "spring", stiffness: 400, damping: 17 }}
+      className="flex flex-col items-center justify-center"
+    >
+      <div className={`
+        relative w-16 h-16 md:w-20 md:h-20 rounded-[1.2rem] flex items-center justify-center 
+        bg-gradient-to-br ${item.bg} border ${item.border}
+        shadow-[0_10px_20px_-10px_rgba(0,0,0,0.1)] 
+        group-hover:shadow-[0_20px_30px_-10px_rgba(0,0,0,0.15)] 
+        transition-all duration-300
+      `}>
+         {/* Glass shine effect */}
+         <div className="absolute inset-0 rounded-[1.2rem] bg-gradient-to-tr from-white/0 via-white/40 to-white/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+         
+         {/* Icon */}
+         <div className="relative z-10 transform transition-transform duration-300 group-hover:scale-110">
+           {item.icon}
+         </div>
+
+         {/* New Badge */}
+         {item.isNew && (
+           <span className="absolute -top-2 -right-2 px-2 py-0.5 bg-rose-500 text-white text-[10px] font-bold rounded-full shadow-lg border-2 border-white animate-bounce">
+             NEW
+           </span>
+         )}
+      </div>
+      
+      <span className="mt-2 text-[11px] md:text-sm font-semibold text-slate-600 text-center tracking-tight leading-tight group-hover:text-slate-900 transition-colors">
+        {item.title}
       </span>
-    )}
+    </motion.div>
   </Link>
 );
 
@@ -137,7 +218,6 @@ const StatItem = ({ value, label }: { value: string, label: string }) => (
 
 const HeroSection = ({ isLoggedIn, stats }: { isLoggedIn: boolean, stats: any }) => (
   <section className="relative bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-950 pb-24 md:pb-32 pt-20 md:pt-32 overflow-hidden rounded-b-[2.5rem] md:rounded-b-[4rem] shadow-2xl z-10">
-    {/* Ambient Background Effects */}
     <div className="absolute inset-0 overflow-hidden pointer-events-none">
        <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-blue-500/20 rounded-full blur-[120px] mix-blend-screen animate-pulse" />
        <div className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-purple-500/20 rounded-full blur-[120px] mix-blend-screen animate-pulse delay-1000" />
@@ -193,21 +273,25 @@ const HeroSection = ({ isLoggedIn, stats }: { isLoggedIn: boolean, stats: any })
   </section>
 );
 
+// Updated Quick Actions Section with iOS Glassmorphism
 const QuickActionsSection = () => (
   <section className="relative z-20 -mt-20 md:-mt-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto mb-12">
     <motion.div 
       initial={{ opacity: 0, y: 40 }} 
       animate={{ opacity: 1, y: 0 }} 
       transition={{ duration: 0.6, delay: 0.3 }} 
-      className="bg-white/70 backdrop-blur-xl border border-white/60 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.1)] rounded-[2.5rem] p-6 md:p-10"
+      className="
+        bg-white/60 backdrop-blur-3xl saturate-150 border border-white/50 
+        shadow-[0_20px_40px_rgba(0,0,0,0.05)] rounded-[2.5rem] p-6 md:p-10
+      "
     >
       <div className="flex items-center justify-between mb-8 px-2">
          <h2 className="text-xl md:text-2xl font-bold text-slate-800 flex items-center gap-3">
-           <div className="p-2 bg-indigo-100 rounded-xl text-indigo-600"><LayoutDashboard size={24} /></div>
+           <div className="p-2 bg-indigo-100/50 rounded-xl text-indigo-600"><LayoutDashboard size={24} /></div>
            Quick Actions
          </h2>
       </div>
-      <div className="grid grid-cols-3 md:grid-cols-6 gap-4 md:gap-6">
+      <div className="grid grid-cols-3 md:grid-cols-6 gap-y-8 gap-x-4 md:gap-8">
          {CORE_SERVICES.map((service) => <ServiceWidget key={service.id} item={service} />)}
       </div>
     </motion.div>
@@ -224,121 +308,62 @@ const DetailedFeaturesSection = () => (
         </p>
      </div>
 
-     {/* MOBILE: Horizontal Scroll Snap Carousel | DESKTOP: Bento Grid */}
+     {/* Mobile Scroll Hint */}
+     <div className="md:hidden flex items-center justify-end px-2 mb-3 text-indigo-500 text-xs font-semibold animate-pulse">
+        <span>Swipe to explore</span>
+        <MoveRight className="w-3 h-3 ml-1" />
+     </div>
+
      <motion.div 
        variants={containerVariants}
        initial="hidden"
        whileInView="visible"
        viewport={{ once: true, margin: "-100px" }}
-       className="flex overflow-x-auto pb-8 -mx-4 px-4 snap-x snap-mandatory md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-8 md:overflow-visible md:pb-0 md:mx-0 md:px-0 scrollbar-hide"
+       className="flex overflow-x-auto gap-4 pb-8 -mx-4 px-4 snap-x snap-mandatory md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-8 md:overflow-visible md:pb-0 md:mx-0 md:px-0 scrollbar-hide"
      >
-        {/* 1. Exam Rescue (Featured) */}
-        <motion.div variants={itemVariants} className="min-w-[85vw] md:min-w-0 snap-center md:col-span-2 lg:col-span-2 group relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-rose-500 to-orange-600 text-white shadow-xl hover:shadow-2xl transition-all duration-300">
-           <div className="absolute inset-0 bg-white/10 opacity-10" />
-           <div className="absolute -right-20 -bottom-20 w-80 h-80 bg-white/10 rounded-full blur-3xl group-hover:scale-110 transition-transform duration-700" />
-           
-           <Link href="/last-minute-prep" className="relative z-10 flex flex-col md:flex-row items-start md:items-center h-full p-8 md:p-10 gap-6">
+       {FEATURE_CARDS.map((feature) => (
+         <motion.div 
+            key={feature.id}
+            variants={itemVariants} 
+            className={`min-w-[85vw] md:min-w-0 snap-center group relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br ${feature.gradient} text-white shadow-xl hover:shadow-2xl transition-all duration-300 ${feature.colSpan}`}
+         >
+            <div className="absolute inset-0 bg-white/10 opacity-10" />
+            <div className="absolute -right-20 -bottom-20 w-64 h-64 bg-white/10 rounded-full blur-3xl group-hover:scale-110 transition-transform duration-700" />
+            
+            <Link href={feature.href} className="relative z-10 flex flex-col md:flex-row items-start md:items-center h-full p-8 md:p-10 gap-6">
               <div className="flex-1">
-                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold mb-4 border border-white/10">
-                    <Sparkles size={12} /> AI POWERED
-                 </div>
-                 <h3 className="text-2xl md:text-3xl font-bold mb-3">Last Minute Prep</h3>
-                 <p className="text-rose-50 text-sm md:text-lg mb-6 leading-relaxed max-w-lg">
-                    Exams tomorrow? Don't panic. Our AI analyzes past year patterns to generate a prioritized emergency study roadmap just for you.
+                 {feature.badge && (
+                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold mb-4 border border-white/10">
+                       <Sparkles size={12} /> {feature.badge}
+                    </div>
+                 )}
+                 
+                 {!feature.badge && (
+                     <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center mb-6 border border-white/10 group-hover:scale-110 transition-transform duration-300">
+                        {feature.icon}
+                     </div>
+                 )}
+
+                 <h3 className="text-2xl font-bold mb-3">{feature.title}</h3>
+                 <p className="text-white/90 text-sm md:text-base mb-6 leading-relaxed max-w-lg">
+                   {feature.desc}
                  </p>
-                 <span className="inline-flex items-center px-6 py-3 bg-white text-rose-600 font-bold rounded-xl hover:bg-rose-50 transition-colors text-sm md:text-base">
-                    Generate Roadmap <ArrowRight className="ml-2 w-4 h-4" />
+                 
+                 <span className="inline-flex items-center px-5 py-2.5 bg-white/10 hover:bg-white text-white hover:text-slate-900 border border-white/20 font-bold rounded-xl transition-all duration-300 text-sm">
+                   {feature.cta} <ArrowRight className="ml-2 w-4 h-4" />
                  </span>
               </div>
-              <div className="w-full md:w-1/3 flex justify-center mt-4 md:mt-0">
-                 <div className="w-24 h-24 md:w-40 md:h-40 bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20 flex items-center justify-center shadow-2xl transform rotate-6 group-hover:rotate-12 transition-transform duration-500">
-                    <Sparkles className="w-12 h-12 md:w-16 md:h-16 text-white" />
+              
+              {feature.colSpan.includes('lg:col-span-2') && (
+                 <div className="w-full md:w-1/3 flex justify-center mt-4 md:mt-0 hidden md:flex">
+                    <div className="w-24 h-24 md:w-40 md:h-40 bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20 flex items-center justify-center shadow-2xl transform rotate-6 group-hover:rotate-12 transition-transform duration-500">
+                       {feature.icon}
+                    </div>
                  </div>
-              </div>
-           </Link>
-        </motion.div>
-
-        {/* 2. AI Notes */}
-        <motion.div variants={itemVariants} className="min-w-[85vw] md:min-w-0 snap-center group relative overflow-hidden rounded-[2.5rem] bg-white border border-slate-100 shadow-lg hover:shadow-xl transition-all duration-300">
-           <Link href="/ai-notes" className="flex flex-col h-full p-8">
-              <div className="w-14 h-14 rounded-2xl bg-purple-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                 <Bot className="w-8 h-8 text-purple-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3 group-hover:text-purple-600 transition-colors">AI Smart Notes</h3>
-              <p className="text-slate-500 text-sm leading-relaxed mb-6 flex-1">
-                 Generate concise, curriculum-aligned summaries instantly. Turn any topic into easy-to-read bullet points.
-              </p>
-              <span className="flex items-center text-purple-600 font-bold text-sm group-hover:translate-x-2 transition-transform">
-                 Try Now <ArrowRight className="ml-2 w-4 h-4" />
-              </span>
-           </Link>
-        </motion.div>
-
-        {/* 3. AI Mock Tests */}
-        <motion.div variants={itemVariants} className="min-w-[85vw] md:min-w-0 snap-center group relative overflow-hidden rounded-[2.5rem] bg-white border border-slate-100 shadow-lg hover:shadow-xl transition-all duration-300">
-           <Link href="/mock-test" className="flex flex-col h-full p-8">
-              <div className="w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                 <Laptop className="w-8 h-8 text-amber-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3 group-hover:text-amber-600 transition-colors">AI Mock Tests</h3>
-              <p className="text-slate-500 text-sm leading-relaxed mb-6 flex-1">
-                 Practice with adaptive tests that mimic real exam conditions. Get instant grading and performance analysis.
-              </p>
-              <span className="flex items-center text-amber-600 font-bold text-sm group-hover:translate-x-2 transition-transform">
-                 Start Test <ArrowRight className="ml-2 w-4 h-4" />
-              </span>
-           </Link>
-        </motion.div>
-
-        {/* 4. Question Papers */}
-        <motion.div variants={itemVariants} className="min-w-[85vw] md:min-w-0 snap-center group relative overflow-hidden rounded-[2.5rem] bg-white border border-slate-100 shadow-lg hover:shadow-xl transition-all duration-300">
-           <Link href="/question-papers" className="flex flex-col h-full p-8">
-              <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                 <FileText className="w-8 h-8 text-blue-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3 group-hover:text-blue-600 transition-colors">Papers Archive</h3>
-              <p className="text-slate-500 text-sm leading-relaxed mb-6 flex-1">
-                 The largest collection of verified past question papers to help you understand exam patterns.
-              </p>
-              <span className="flex items-center text-blue-600 font-bold text-sm group-hover:translate-x-2 transition-transform">
-                 Browse Papers <ArrowRight className="ml-2 w-4 h-4" />
-              </span>
-           </Link>
-        </motion.div>
-
-        {/* 5. Student Blog (Re-added) */}
-        <motion.div variants={itemVariants} className="min-w-[85vw] md:min-w-0 snap-center group relative overflow-hidden rounded-[2.5rem] bg-white border border-slate-100 shadow-lg hover:shadow-xl transition-all duration-300">
-           <Link href="/blogs" className="flex flex-col h-full p-8">
-              <div className="w-14 h-14 rounded-2xl bg-teal-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                 <Rss className="w-8 h-8 text-teal-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3 group-hover:text-teal-600 transition-colors">Student Blog</h3>
-              <p className="text-slate-500 text-sm leading-relaxed mb-6 flex-1">
-                 Study tips, exam strategies, and career guidance tailored for students. Stay updated with the latest trends.
-              </p>
-              <span className="flex items-center text-teal-600 font-bold text-sm group-hover:translate-x-2 transition-transform">
-                 Read Articles <ArrowRight className="ml-2 w-4 h-4" />
-              </span>
-           </Link>
-        </motion.div>
-
-        {/* 6. Earn Rewards */}
-        <motion.div variants={itemVariants} className="min-w-[85vw] md:min-w-0 snap-center md:col-span-2 lg:col-span-1 group relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-xl hover:shadow-2xl transition-all duration-300">
-           <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl" />
-           <Link href="/ResourceSubmissionPortal" className="flex flex-col h-full p-8 relative z-10">
-              <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center mb-6 border border-white/10">
-                 <IndianRupee className="w-8 h-8 text-white" />
-              </div>
-              <h3 className="text-xl font-bold mb-3">Earn Rewards</h3>
-              <p className="text-emerald-100 text-sm leading-relaxed mb-6 flex-1">
-                 Contribute to the community by uploading your notes and papers. Earn money for every approved submission.
-              </p>
-              <span className="flex items-center text-white font-bold text-sm group-hover:translate-x-2 transition-transform">
-                 Start Earning <ArrowRight className="ml-2 w-4 h-4" />
-              </span>
-           </Link>
-        </motion.div>
-
+              )}
+            </Link>
+         </motion.div>
+       ))}
      </motion.div>
   </section>
 );
@@ -347,7 +372,7 @@ const HelpSection = () => (
   <section className="border-t border-slate-200 py-16 bg-white/50 backdrop-blur-sm">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <h3 className="text-xl font-bold text-slate-900 mb-8 text-center">Help & Resources</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
            {HELP_LINKS.map((link) => (
               <Link 
                 key={link.title} 
@@ -357,7 +382,7 @@ const HelpSection = () => (
                  <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 ${link.bg} ${link.color} group-hover:scale-110 transition-transform`}>
                     {link.icon}
                  </div>
-                 <span className="text-xs font-bold text-slate-600 group-hover:text-slate-900">{link.title}</span>
+                 <span className="text-xs font-bold text-slate-600 group-hover:text-slate-900 text-center">{link.title}</span>
               </Link>
            ))}
         </div>
@@ -365,7 +390,6 @@ const HelpSection = () => (
   </section>
 );
 
-// --- PROPS INTERFACE ---
 interface LandingPageProps {
   isLoggedIn?: boolean;
   stats?: {
@@ -375,10 +399,7 @@ interface LandingPageProps {
   };
 }
 
-// --- MAIN PAGE ---
-// Updated to accept props to satisfy IntrinsicAttributes error in src/app/page.tsx
 export default function HomePage({ isLoggedIn = false, stats }: LandingPageProps) {
-  // Use passed stats or default if missing
   const displayStats = {
     students: "10k+",
     papers: stats?.papers ? `${stats.papers.toLocaleString()}+` : "Loading...",

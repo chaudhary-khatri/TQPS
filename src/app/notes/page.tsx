@@ -9,7 +9,6 @@ import {
   updateDoc,
   arrayUnion,
   arrayRemove,
-  onSnapshot,
   orderBy,
   getDoc,
   limit,
@@ -41,7 +40,7 @@ const GlassCard = ({ children, className = "", delay = 0, onClick }: { children:
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.3, delay: delay, ease: "easeOut" }}
-    className={`relative overflow-hidden bg-white/90 backdrop-blur-md border border-white/40 shadow-sm rounded-3xl p-6 ${className}`}
+    className={`relative overflow-hidden bg-white/90 backdrop-blur-md border border-white/40 shadow-sm rounded-3xl ${className}`}
   >
     {children}
   </motion.div>
@@ -95,10 +94,8 @@ interface UniqueValues {
 
 // Updated NoteCard with Animation and Local State
 const NoteCard = React.memo(({ note, isSaved, onToggleSave, currentUserId }: { note: Note; isSaved: boolean; onToggleSave: (note: Note) => void; currentUserId?: string }) => {
-  // Local state for immediate optimistic update
   const [optimisticSaved, setOptimisticSaved] = useState(isSaved);
 
-  // Sync with prop if it changes externally
   useEffect(() => {
     setOptimisticSaved(isSaved);
   }, [isSaved]);
@@ -106,9 +103,7 @@ const NoteCard = React.memo(({ note, isSaved, onToggleSave, currentUserId }: { n
   const handleToggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    // 1. Immediate visual feedback
     setOptimisticSaved(!optimisticSaved); 
-    // 2. Trigger actual backend save
     onToggleSave(note);
   };
   
@@ -137,7 +132,6 @@ const NoteCard = React.memo(({ note, isSaved, onToggleSave, currentUserId }: { n
             onClick={handleToggle} 
             className="p-2 rounded-full hover:bg-slate-100 transition-colors text-slate-400 hover:text-indigo-500"
           >
-            {/* Animated Icon Wrapper */}
             <motion.div
               key={optimisticSaved ? "saved" : "unsaved"}
               initial={{ scale: 0.6 }}
@@ -181,7 +175,7 @@ const FilterSheet = ({ isOpen, onClose, filters, setFilters, uniqueValues, reset
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-40">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-40 mb-24">
             <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 300, damping: 30 }} onClick={(e) => e.stopPropagation()} className="fixed bottom-0 left-0 right-0 bg-white rounded-t-[2rem] p-6 shadow-2xl z-50 max-h-[85vh] overflow-y-auto">
                 <div className="flex justify-between items-center mb-6"><h2 className="text-xl font-bold text-slate-800 flex items-center gap-2"><Filter className="h-5 w-5 text-indigo-500"/> Filters</h2><button onClick={onClose} className="p-2 bg-slate-100 rounded-full text-slate-500 hover:text-slate-800"><X className="h-5 w-5" /></button></div>
                 <div className="mb-6 p-4 bg-indigo-50 rounded-2xl flex items-start gap-3">
@@ -226,6 +220,7 @@ function NotesContent() {
   
   const [notes, setNotes] = useState<Note[]>([]);
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || "");
+  const [isSearchFocused, setIsSearchFocused] = useState(false); // Mobile Focus State
   const debouncedSearchQuery = useDebounce(searchQuery, 400);
 
   const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
@@ -371,8 +366,6 @@ function NotesContent() {
         const userSnap = await getDoc(userDocRef);
         if(userSnap.exists()) {
             const d = userSnap.data();
-            
-            // ✅ FIX: Correctly access nested academic data
             if (d.academic) {
                 setUserProfile({ 
                     university: d.academic.university, 
@@ -403,7 +396,6 @@ function NotesContent() {
     const ref = doc(db, "users", currentUser.uid);
     try {
         if (savedNoteIds.has(note.id)) {
-            // Update local set immediately so other components can react if needed
             setSavedNoteIds(prev => {
                 const next = new Set(prev);
                 next.delete(note.id);
@@ -420,8 +412,6 @@ function NotesContent() {
         }
     } catch(e) { 
         toast.error("Error updating collection"); 
-        // Revert local state on error
-        // (Optional: fetch fresh data from server to be safe)
     }
   }, [currentUser, savedNoteIds, router]);
 
@@ -452,57 +442,71 @@ function NotesContent() {
             </button>
           </div>
 
-          <header className="text-center mb-10">
-              <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-3xl md:text-5xl font-bold text-slate-900 mb-3 tracking-tight">
+          <header className="text-center mb-8 md:mb-10">
+              <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-2xl md:text-5xl font-bold text-slate-900 mb-3 tracking-tight">
                   Notes <span className="text-indigo-600">Repository</span>
               </motion.h1>
           </header>
           
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <GlassCard delay={0.0} className="flex flex-col items-center justify-center text-center py-5">
-              <div className="p-3 bg-indigo-100 rounded-full text-indigo-600 mb-2"><Book className="h-6 w-6"/></div>
-              <p className="text-2xl font-bold text-slate-800">{uniqueValues.totalCount || '-'}</p>
-              <p className="text-xs font-semibold text-slate-400 uppercase">Notes</p>
+          {/* UPDATED: 4x4 Grid style on mobile (2 cols, 2 rows) - smaller padding/text */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4 mb-6 md:mb-8">
+            <GlassCard delay={0.0} className="flex flex-col items-center justify-center text-center py-3 md:py-5 p-0">
+              <div className="p-2 md:p-3 bg-indigo-100 rounded-full text-indigo-600 mb-1.5 md:mb-2"><Book className="h-5 w-5 md:h-6 md:w-6"/></div>
+              <p className="text-lg md:text-2xl font-bold text-slate-800">{uniqueValues.totalCount || '-'}</p>
+              <p className="text-[10px] md:text-xs font-semibold text-slate-400 uppercase">Notes</p>
             </GlassCard>
-            <GlassCard delay={0.1} className="flex flex-col items-center justify-center text-center py-5">
-              <div className="p-3 bg-purple-100 rounded-full text-purple-600 mb-2"><School className="h-6 w-6"/></div>
-              <p className="text-2xl font-bold text-slate-800">{uniqueValues.universities.length || '-'}</p>
-              <p className="text-xs font-semibold text-slate-400 uppercase">Universities</p>
+            <GlassCard delay={0.1} className="flex flex-col items-center justify-center text-center py-3 md:py-5 p-0">
+              <div className="p-2 md:p-3 bg-purple-100 rounded-full text-purple-600 mb-1.5 md:mb-2"><School className="h-5 w-5 md:h-6 md:w-6"/></div>
+              <p className="text-lg md:text-2xl font-bold text-slate-800">{uniqueValues.universities.length || '-'}</p>
+              <p className="text-[10px] md:text-xs font-semibold text-slate-400 uppercase">Universities</p>
             </GlassCard>
-            <GlassCard delay={0.2} className="flex flex-col items-center justify-center text-center py-5">
-              <div className="p-3 bg-blue-100 rounded-full text-blue-600 mb-2"><GraduationCap className="h-6 w-6"/></div>
-              <p className="text-2xl font-bold text-slate-800">{uniqueValues.courses.length || '-'}</p>
-              <p className="text-xs font-semibold text-slate-400 uppercase">Courses</p>
+            <GlassCard delay={0.2} className="flex flex-col items-center justify-center text-center py-3 md:py-5 p-0">
+              <div className="p-2 md:p-3 bg-blue-100 rounded-full text-blue-600 mb-1.5 md:mb-2"><GraduationCap className="h-5 w-5 md:h-6 md:w-6"/></div>
+              <p className="text-lg md:text-2xl font-bold text-slate-800">{uniqueValues.courses.length || '-'}</p>
+              <p className="text-[10px] md:text-xs font-semibold text-slate-400 uppercase">Courses</p>
             </GlassCard>
-            <GlassCard delay={0.3} className="flex flex-col items-center justify-center text-center py-5">
-              <div className="p-3 bg-emerald-100 rounded-full text-emerald-600 mb-2"><Layers className="h-6 w-6"/></div>
-              <p className="text-2xl font-bold text-slate-800">{uniqueValues.subjects.length || '-'}</p>
-              <p className="text-xs font-semibold text-slate-400 uppercase">Subjects</p>
+            <GlassCard delay={0.3} className="flex flex-col items-center justify-center text-center py-3 md:py-5 p-0">
+              <div className="p-2 md:p-3 bg-emerald-100 rounded-full text-emerald-600 mb-1.5 md:mb-2"><Layers className="h-5 w-5 md:h-6 md:w-6"/></div>
+              <p className="text-lg md:text-2xl font-bold text-slate-800">{uniqueValues.subjects.length || '-'}</p>
+              <p className="text-[10px] md:text-xs font-semibold text-slate-400 uppercase">Subjects</p>
             </GlassCard>
           </div>
           
-          <GlassCard className="mb-6 overflow-visible z-10">
-            <div className="flex flex-col md:flex-row gap-4">
-                <div className="relative flex-1 group">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
-                    <input type="text" placeholder="Search notes..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-11 pr-10 py-3.5 bg-slate-50/50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:bg-white transition-all text-slate-700" />
-                    {searchQuery && (<button onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-full transition-all"><X className="h-4 w-4" /></button>)}
+          {/* UPDATED: Search Section - Slimmer, Expandable Input, Side Filter */}
+          <GlassCard className="mb-4 md:mb-6 overflow-visible z-10 p-3 md:p-6">
+            <div className="flex flex-row md:flex-row gap-2 md:gap-4 items-center">
+                <div className={`relative transition-all duration-300 ease-in-out ${isSearchFocused ? 'w-full' : 'flex-1'} group`}>
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+                    <input 
+                        type="text" 
+                        placeholder="Search notes..." 
+                        value={searchQuery} 
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onFocus={() => setIsSearchFocused(true)}
+                        onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
+                        className="w-full pl-9 pr-8 py-2.5 md:py-3.5 bg-slate-50/50 border border-slate-200 rounded-xl md:rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:bg-white transition-all text-slate-700 text-sm" 
+                    />
+                    {searchQuery && (<button onClick={() => setSearchQuery("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-full transition-all"><X className="h-3 w-3" /></button>)}
                 </div>
-                <div className="flex gap-2">
+                
+                {/* Mobile: Filter button hides when search is focused */}
+                <div className={`flex gap-2 transition-all duration-300 ${isSearchFocused ? 'w-0 opacity-0 overflow-hidden md:w-auto md:opacity-100 md:overflow-visible' : 'w-auto opacity-100'}`}>
                       <button onClick={() => setShowDesktopFilters(prev => !prev)} className={`hidden md:flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-semibold transition-all border ${showDesktopFilters ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border-slate-200'}`}>
                         <Filter className="h-4 w-4" /> <span>Filters</span>
                         {activeFilterCount > 0 && (<span className="bg-white text-indigo-600 border border-indigo-100 text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center ml-1">{activeFilterCount}</span>)}
-                    </button>
-                    <button onClick={() => setShowMobileFilters(true)} className="md:hidden flex items-center justify-center gap-2 px-5 py-3.5 bg-white border border-slate-200 text-slate-700 rounded-2xl relative"><Filter className="h-5 w-5" />
-                        {activeFilterCount > 0 && (<span className="absolute -top-1 -right-1 bg-indigo-600 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white">{activeFilterCount}</span>)}
-                    </button>
+                      </button>
+                      <button onClick={() => setShowMobileFilters(true)} className="md:hidden flex-shrink-0 flex items-center justify-center gap-2 px-3 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl relative">
+                        <Filter className="h-4 w-4" />
+                        {activeFilterCount > 0 && (<span className="absolute -top-1 -right-1 bg-indigo-600 text-white text-[9px] font-bold rounded-full h-4 w-4 flex items-center justify-center border-2 border-white">{activeFilterCount}</span>)}
+                      </button>
                 </div>
             </div>
             
-            <div className="mt-3 flex items-start gap-2 text-xs text-slate-400 px-2 max-w-2xl">
-               <Info className="h-4 w-4 mt-0.5 flex-shrink-0 text-slate-300" />
+            {/* UPDATED: Pro Tip - Smaller Text & Margins */}
+            <div className={`mt-2 flex items-start gap-1.5 text-[10px] md:text-xs text-slate-400 px-1 max-w-2xl transition-opacity duration-200 ${isSearchFocused ? 'opacity-0 md:opacity-100' : 'opacity-100'}`}>
+               <Info className="h-3 w-3 mt-0.5 flex-shrink-0 text-slate-300" />
                <p>
-                  <strong>Pro Tip:</strong> Search matches titles and keywords. Use the <span className="font-semibold text-indigo-500">Filters</span> button to narrow down by University or Year.
+                 <strong>Pro Tip:</strong> Search matches titles. Use <span className="font-semibold text-indigo-500">Filters</span> for University/Year.
                </p>
             </div>
 
@@ -535,12 +539,11 @@ function NotesContent() {
           </GlassCard>
 
           {/* --- SMART RECOMMENDATIONS SECTION --- */}
-          {/* Only show if User hasn't searched yet AND we have recommendations */}
           {currentUser && userProfile && !searchQuery && activeFilterCount === 0 && (
-             <div className="mb-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
+             <div className="mb-10 animate-in fade-in slide-in-from-bottom-4 duration-700  bg-amber-100 rounded-2xl pt-2">
                 <div className="flex items-center gap-2 mb-4 px-1">
-                   <Sparkles className="w-5 h-5 text-amber-500 fill-amber-500" />
-                   <h2 className="text-lg font-bold text-slate-700">
+                   <Sparkles className="w-5 h-5 text-amber-500 fill-amber-500 bg-amber-100 rounded-lg" />
+                   <h2 className="text-md relative bg-amber-50 text-amber-500 px-3 py-1 rounded-2xl border border-rose-100/10 shadow-[0_0_10px_rgba(244,63,94,0.35)] before:absolute before:inset-0 before:rounded-lg before:rounded-r-2xl before:shadow-[0_0_20px_rgba(244,63,94,0.45)] before:opacity-60 before:-z-10">
                       {userProfile.university ? `Picked for ${userProfile.university} Students` : "Trending Now"}
                    </h2>
                 </div>

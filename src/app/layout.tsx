@@ -69,7 +69,8 @@ export const metadata: Metadata = {
     siteName: "TheQuestionPapers",
     images: [
       {
-        url: "/og-image.png", // Tip: Add a 1200x630px image named 'og-image.png' to your public folder for best results
+        // Correct: Points to public/og-image.png
+        url: "/og-image.png?v=2", 
         width: 1200,
         height: 630,
         alt: "TheQuestionPapers Platform Preview",
@@ -82,28 +83,38 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "TheQuestionPapers - Your Ultimate Study Companion",
     description: "Get instant access to question papers and AI study tools.",
-    images: ["/og-image.png"], // Same preview image
+    // Correct: Points to public/og-image.png
+    images: ["/og-image.png?v=2"], 
   },
 
   // explicit path configuration for icons in /public
+  // UPDATED: Now points to the 'favicon_io' folder
   icons: {
     icon: [
-      { url: '/favicon.ico' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
-      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/favicon_io/favicon.ico?v=2' },
+      { url: '/favicon_io/favicon-32x32.png?v=2', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon_io/favicon-16x16.png?v=2', sizes: '16x16', type: 'image/png' },
     ],
     apple: [
-      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+      { url: '/favicon_io/apple-touch-icon.png?v=2', sizes: '180x180', type: 'image/png' },
     ],
     other: [
       {
         rel: 'apple-touch-icon-precomposed',
-        url: '/apple-touch-icon-precomposed.png',
+        url: '/favicon_io/apple-touch-icon-precomposed.png?v=2',
+      },
+      // Optional: Add Android icons if they exist in that folder
+      {
+        rel: 'icon',
+        url: '/favicon_io/android-chrome-192x192.png?v=2',
+        sizes: '192x192',
+        type: 'image/png',
       },
     ],
   },
   
-  manifest: '/site.webmanifest',
+  // Assuming the manifest is also inside the favicon_io folder
+  manifest: '/favicon_io/site.webmanifest',
 };
 
 export default function RootLayout({

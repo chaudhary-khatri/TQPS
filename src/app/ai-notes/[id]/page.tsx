@@ -7,10 +7,11 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { db, auth } from '@/lib/firebaseConfig';
 import { 
   ArrowLeft, Sparkles, Share2, Copy, 
-  Clock, Calendar, BookOpen, ChevronRight,
+  Calendar, BookOpen, ChevronRight,
   Check, Hash, List, 
   Bookmark, BookmarkCheck, Star, ThumbsUp, BrainCircuit,
-  Volume2, StopCircle, Printer, Globe, Settings, X, Eye
+  Volume2, StopCircle, Printer, Globe, Settings, X, Eye,
+  Plus
 } from 'lucide-react';
 import { motion, useScroll, useSpring, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
@@ -20,7 +21,7 @@ import remarkGfm from 'remark-gfm';
 // --- COMPONENTS ---
 
 const GlassCard = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <div className={`bg-white/80 backdrop-blur-xl border border-white/60 shadow-sm rounded-3xl overflow-hidden print:shadow-none print:border-none print:bg-white print:rounded-none ${className}`}>
+  <div className={`bg-white/80 backdrop-blur-xl border border-white/60 shadow-sm rounded-2xl md:rounded-3xl overflow-hidden print:shadow-none print:border-none print:bg-white print:rounded-none ${className}`}>
     {children}
   </div>
 );
@@ -31,8 +32,8 @@ const Badge = ({ icon: Icon, label, color = "indigo" }: any) => {
     slate: "bg-slate-100 text-slate-600 border-slate-200 print:border-slate-300 print:bg-transparent",
   };
   return (
-    <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] md:text-xs font-bold border ${colorStyles[color] || colorStyles.slate}`}>
-      {Icon && <Icon className="w-3.5 h-3.5" />}
+    <span className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] md:text-xs font-bold border ${colorStyles[color] || colorStyles.slate}`}>
+      {Icon && <Icon className="w-3 h-3 md:w-3.5 md:h-3.5" />}
       {label}
     </span>
   );
@@ -142,6 +143,9 @@ export default function AINoteDetail() {
   const [isSaved, setIsSaved] = useState(false);
   const [savingAction, setSavingAction] = useState(false);
   
+  // Mobile FAB State
+  const [isFabOpen, setIsFabOpen] = useState(false);
+  
   // SPEECH STATE
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -200,7 +204,7 @@ export default function AINoteDetail() {
         try {
           const docRef = doc(db, 'ai_notes', id as string);
           
-          // --- ✅ OPTIMIZED VIEW COUNT LOGIC ---
+          // --- VIEW COUNT LOGIC ---
           const storageKey = `viewed_ainote_${id}`;
           const sessionView = sessionStorage.getItem(storageKey);
 
@@ -343,94 +347,76 @@ export default function AINoteDetail() {
   if (!note) return <div className="min-h-screen flex items-center justify-center">Note not found</div>;
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] text-slate-800 font-sans pb-32 relative selection:bg-indigo-100 selection:text-indigo-900 print:bg-white print:pb-0 print:text-black print:h-auto print:overflow-visible">
+    // ADJUSTMENT: Added pt-20 (top) and pb-24 (bottom) to avoid overlap with existing global navs
+    <div className="min-h-screen bg-[#F5F7FA] text-slate-800 font-sans pt-20 pb-24 relative selection:bg-indigo-100 selection:text-indigo-900 print:bg-white print:p-0 print:h-auto print:overflow-visible">
        
        <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10 print:hidden">
           <div className="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] bg-purple-200/40 rounded-full blur-[100px]" />
           <div className="absolute top-[20%] left-[-10%] w-[600px] h-[600px] bg-blue-200/40 rounded-full blur-[100px]" />
        </div>
 
-       <motion.div className="fixed top-0 left-0 right-0 h-1.5 bg-indigo-600 origin-left z-[60] print:hidden" style={{ scaleX }} />
+       <motion.div className="fixed top-14 left-0 right-0 h-1.5 bg-indigo-600 origin-left z-[60] print:hidden" style={{ scaleX }} />
 
-       {/* HEADER */}
-       <header className="relative md:sticky md:top-0 w-full z-40 bg-[#F5F7FA]/90 backdrop-blur-md border-b border-slate-200 print:hidden">
-          <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-             <div className="flex items-center gap-4">
-               <button onClick={() => router.back()} className="p-2 hover:bg-white rounded-full transition-all text-slate-500 hover:text-slate-900 border border-transparent hover:border-slate-200">
+       {/* HEADER: Adjusted top position (top-14) to sit BELOW global navtop */}
+       <header className="fixed top-14 w-full z-40 bg-[#F5F7FA]/90 backdrop-blur-md border-b border-slate-200 print:hidden transition-all duration-300">
+          <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
+             <div className="flex items-center gap-3 md:gap-4 overflow-hidden">
+               <button onClick={() => router.back()} className="p-2 hover:bg-white rounded-full transition-all text-slate-500 hover:text-slate-900 border border-transparent hover:border-slate-200 flex-shrink-0">
                   <ArrowLeft className="w-5 h-5" />
                </button>
-               <div className="flex flex-col">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest hidden md:block">AI Notes</span>
-                  <span className="text-sm font-bold text-slate-800 line-clamp-1">{note.title}</span>
-               </div>
+               <span className="text-sm md:text-base font-bold text-slate-800 truncate">{note.title}</span>
              </div>
              
-             {/* Desktop Actions */}
-             <div className="flex items-center gap-2">
-                
-                {/* Voice Controls */}
-                <div className="flex items-center bg-white rounded-full border border-slate-200 p-1">
-                    <button 
-                        onClick={toggleSpeech} 
-                        className={`p-2 rounded-full transition-all ${isSpeaking ? 'bg-indigo-100 text-indigo-600 animate-pulse' : 'hover:bg-slate-100 text-slate-600'}`}
-                        title={isSpeaking ? "Stop" : "Read Aloud"}
-                    >
-                        {isSpeaking ? <StopCircle className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                    </button>
-                    <button 
-                        onClick={() => setShowVoiceSettings(true)}
-                        className="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700"
-                        title="Voice Settings"
-                    >
-                        <Settings className="w-3.5 h-3.5" />
-                    </button>
-                </div>
-
-                <button onClick={() => window.print()} className="p-2 rounded-full hover:bg-white text-slate-400 hover:text-indigo-600 border border-transparent transition-all hidden md:flex">
-                    <Printer className="w-5 h-5" />
-                </button>
-                <button onClick={handleShare} className="p-2 rounded-full hover:bg-white text-slate-400 hover:text-indigo-600 border border-transparent transition-all">
-                    <Share2 className="w-5 h-5" />
-                </button>
-                <div className="h-6 w-px bg-slate-200 mx-1 hidden md:block"></div>
-                <button onClick={handleSave} disabled={savingAction} className={`p-2 rounded-full transition-all border ${isSaved ? 'bg-indigo-50 text-indigo-600 border-indigo-200' : 'hover:bg-white text-slate-400 hover:text-indigo-600 border-transparent'}`}>
-                    {isSaved ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
+             {/* Only Voice Settings allowed here */}
+             <div className="flex items-center gap-2 flex-shrink-0">
+                <button 
+                   onClick={() => setShowVoiceSettings(true)}
+                   className="p-2 rounded-full hover:bg-white/50 text-indigo-600 border border-transparent transition-all"
+                   title="Voice Settings"
+                >
+                   <Settings className="w-5 h-5" />
                 </button>
              </div>
           </div>
        </header>
 
-       <main className="max-w-7xl mx-auto px-4 pt-6 md:pt-8 print:p-0 print:max-w-none print:w-full">
+       {/* SPACER not needed due to global pt-20 on container */}
+       
+       <main className="max-w-7xl mx-auto px-4 pt-4 md:pt-8 print:p-0 print:max-w-none print:w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 print:block">
               
               {/* MAIN CONTENT */}
-              <div className="lg:col-span-8 space-y-6 print:w-full">
+              <div className="lg:col-span-8 space-y-4 md:space-y-6 print:w-full">
                 
                 {/* Hero Card */}
-                <GlassCard className="p-6 md:p-8 relative overflow-visible print:border-b print:border-slate-300 print:mb-8 print:p-0">
+                <GlassCard className="p-5 md:p-8 relative overflow-visible print:border-b print:border-slate-300 print:mb-8 print:p-0">
                    <div className="absolute -top-6 -right-6 text-indigo-100 opacity-50 rotate-12 hidden md:block print:hidden">
                       <Sparkles className="w-32 h-32" />
                    </div>
 
                    <div className="relative z-10">
-                       <div className="flex flex-wrap gap-2 mb-4 print:mb-2">
+                       <div className="flex flex-wrap gap-2 mb-3 md:mb-4 print:mb-2">
                            <Badge icon={BookOpen} label={note.subject} color="indigo" />
                            <Badge icon={Calendar} label={new Date(note.createdAt?.seconds * 1000 || Date.now()).toLocaleDateString()} color="slate" />
-                           {/* View Count Display */}
-                           <Badge icon={Eye} label={`${note.views || 0} views`} color="slate" />
+                           <Badge icon={Eye} label={`${note.views || 0}`} color="slate" />
                        </div>
                        
-                       <h1 className="text-2xl md:text-4xl lg:text-5xl font-extrabold text-slate-900 mb-6 leading-tight print:text-4xl print:text-black">
+                       <h1 className="text-2xl md:text-4xl lg:text-5xl font-extrabold text-slate-900 mb-4 md:mb-6 leading-tight print:text-4xl print:text-black">
                           {note.title}
                        </h1>
     
-                       <div className="p-5 bg-indigo-50/50 border border-indigo-100 rounded-2xl print:bg-white print:border-l-4 print:border-indigo-600 print:border-t-0 print:border-r-0 print:border-b-0 print:rounded-none print:pl-4 print:p-0">
+                       <div className="p-4 md:p-5 bg-indigo-50/50 border border-indigo-100 rounded-xl md:rounded-2xl print:bg-white print:border-l-4 print:border-indigo-600 print:border-t-0 print:border-r-0 print:border-b-0 print:rounded-none print:pl-4 print:p-0">
                           <h3 className="text-indigo-900 text-xs font-bold uppercase tracking-widest mb-2 flex items-center gap-2 print:text-black">
                             <Sparkles className="w-4 h-4 text-indigo-500 print:hidden" /> Summary
                           </h3>
                           <p className="text-slate-700 text-sm md:text-base leading-relaxed font-medium print:text-slate-900">
                             {note.summary}
                           </p>
+                       </div>
+
+                       {/* Instructive Diagram Tag */}
+                       <div className="mt-4 opacity-70">
+                          {``}
                        </div>
                    </div>
                 </GlassCard>
@@ -451,8 +437,8 @@ export default function AINoteDetail() {
 
                 <GlassCard className="p-5 md:p-10 print:shadow-none print:border-none print:bg-white print:p-0">
                     <article className="prose prose-slate prose-lg max-w-none 
-                          prose-headings:font-bold prose-headings:text-slate-900 
-                          prose-p:text-slate-600 prose-p:leading-8 
+                          prose-headings:font-bold prose-headings:text-slate-900 prose-headings:text-xl md:prose-headings:text-2xl
+                          prose-p:text-slate-600 prose-p:leading-7 md:prose-p:leading-8 prose-p:text-sm md:prose-p:text-base
                           prose-a:text-indigo-600 prose-a:no-underline 
                           prose-code:text-indigo-600 prose-code:bg-indigo-50 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-md
                           print:prose-p:text-black print:prose-headings:text-black
@@ -465,22 +451,22 @@ export default function AINoteDetail() {
                               const match = /language-(\w+)/.exec(className || '');
                               const isBlock = !inline && match;
                               return isBlock ? (
-                                <div className="relative group my-8 rounded-2xl overflow-hidden shadow-xl bg-[#1e293b] print:shadow-none print:border print:border-slate-300 print:bg-slate-50 print:rounded-lg">
+                                <div className="relative group my-6 md:my-8 rounded-xl md:rounded-2xl overflow-hidden shadow-xl bg-[#1e293b] print:shadow-none print:border print:border-slate-300 print:bg-slate-50 print:rounded-lg">
                                   <div className="flex items-center justify-between px-4 py-2 bg-[#0f172a] border-b border-slate-700 print:hidden">
                                     <span className="text-xs text-slate-400 font-mono font-bold uppercase">{match[1]}</span>
                                     <CopyButton text={String(children).replace(/\n$/, '')} />
                                   </div>
-                                  <pre className="p-4 md:p-6 overflow-x-auto text-sm font-mono text-slate-300 leading-relaxed bg-[#1e293b] m-0 print:bg-slate-50 print:text-black print:whitespace-pre-wrap">
+                                  <pre className="p-4 md:p-6 overflow-x-auto text-xs md:text-sm font-mono text-slate-300 leading-relaxed bg-[#1e293b] m-0 print:bg-slate-50 print:text-black print:whitespace-pre-wrap">
                                     <code className={className} {...props}>{children}</code>
                                   </pre>
                                 </div>
                               ) : (
-                                <code className="bg-slate-100 text-indigo-600 px-1 py-0.5 rounded font-mono text-sm print:bg-transparent print:text-black print:font-bold" {...props}>{children}</code>
+                                <code className="bg-slate-100 text-indigo-600 px-1 py-0.5 rounded font-mono text-xs md:text-sm print:bg-transparent print:text-black print:font-bold" {...props}>{children}</code>
                               )
                             },
                             h2: ({node, ...props}) => {
                                const id = props.children?.toString().toLowerCase().replace(/[^\w]+/g, '-');
-                               return <h2 id={id} className="group flex items-center gap-2 mt-10 mb-4 text-xl md:text-2xl print:text-black" {...props}>
+                               return <h2 id={id} className="group flex items-center gap-2 mt-8 md:mt-10 mb-3 md:mb-4 scroll-mt-32 print:text-black" {...props}>
                                   {props.children}
                                   <a href={`#${id}`} className="opacity-0 group-hover:opacity-100 transition-all text-slate-300 hover:text-indigo-500 hidden md:inline-block print:hidden">
                                      <Hash className="w-5 h-5" />
@@ -493,13 +479,13 @@ export default function AINoteDetail() {
                        </ReactMarkdown>
                     </article>
 
-                    {/* RATING (Hidden on Print) */}
-                    <div className="mt-12 pt-8 border-t border-slate-100 print:hidden">
-                        <div className="flex items-center justify-between mb-4">
-                            <h4 className="font-bold text-slate-800 flex items-center gap-2">
+                    {/* RATING */}
+                    <div className="mt-8 md:mt-12 pt-6 md:pt-8 border-t border-slate-100 print:hidden">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-2">
+                            <h4 className="font-bold text-slate-800 flex items-center gap-2 text-sm md:text-base">
                                 <ThumbsUp className="w-4 h-4 text-indigo-500" /> Rate this note
                             </h4>
-                            <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">
+                            <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md w-fit">
                                 {ratingCount > 0 
                                     ? `Community Score: ${averageRating.toFixed(1)} (${ratingCount})`
                                     : "No ratings yet"
@@ -512,7 +498,7 @@ export default function AINoteDetail() {
                                     key={star}
                                     onClick={() => handleRate(star)}
                                     disabled={userHasRated}
-                                    className={`p-2 rounded-lg transition-all ${Math.round(averageRating) >= star ? 'text-amber-400 bg-amber-50' : 'text-slate-200 hover:text-amber-300 hover:bg-slate-50'}`}
+                                    className={`p-1.5 md:p-2 rounded-lg transition-all ${Math.round(averageRating) >= star ? 'text-amber-400 bg-amber-50' : 'text-slate-200 hover:text-amber-300 hover:bg-slate-50'}`}
                                 >
                                     <Star className={`w-6 h-6 md:w-8 md:h-8 ${Math.round(averageRating) >= star ? 'fill-amber-400' : 'fill-slate-100'}`} />
                                 </button>
@@ -522,7 +508,7 @@ export default function AINoteDetail() {
                 </GlassCard>
              </div>
 
-             {/* SIDEBAR (Desktop - Hidden on Print) */}
+             {/* SIDEBAR (Desktop - Hidden on Print & Mobile) */}
              <div className="hidden lg:block lg:col-span-4 print:hidden">
                 <div className="sticky top-24 space-y-6">
                    <GlassCard className="p-6">
@@ -530,9 +516,9 @@ export default function AINoteDetail() {
                         <List className="w-4 h-4 text-indigo-500" /> Contents
                       </h4>
                       <nav className="flex flex-col max-h-[50vh] overflow-y-auto custom-scrollbar pr-2">
-                         {headings.map((heading, i) => (
-                            <TocItem key={i} text={heading.text} level={heading.level} activeId={activeSection} />
-                         ))}
+                          {headings.map((heading, i) => (
+                             <TocItem key={i} text={heading.text} level={heading.level} activeId={activeSection} />
+                          ))}
                       </nav>
                    </GlassCard>
 
@@ -564,53 +550,70 @@ export default function AINoteDetail() {
            <span>Generated by AI • {new Date().toLocaleDateString()}</span>
        </div>
 
-       {/* --- FLOATING ACTION CAPSULE (Mobile - Hidden on Print) --- */}
-       <div className="fixed bottom-24 right-4 z-50 lg:hidden flex flex-col gap-3 items-end print:hidden">
-            <div className="flex flex-col gap-3">
-                <motion.button 
-                    whileTap={{ scale: 0.9 }}
-                    onClick={handleShare}
-                    className="w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-colors bg-white text-slate-600"
-                >
-                    <Share2 className="w-5 h-5" />
-                </motion.button>
+       {/* --- UNIFIED MOBILE ACTION BUTTON (FAB) --- */}
+       {/* Adjusted position: bottom-24 to float ABOVE global bottom nav */}
+       <div className="fixed bottom-24 right-6 z-50 lg:hidden print:hidden">
+          <AnimatePresence>
+            {isFabOpen && (
+              <motion.div 
+                initial={{ opacity: 0, y: 10, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10, scale: 0.9 }}
+                className="absolute bottom-16 right-0 flex flex-col items-end gap-3 mb-2"
+              >
+                  {/* Share */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-600 bg-white/80 backdrop-blur px-2 py-1 rounded-md shadow-sm">Share</span>
+                    <button onClick={handleShare} className="w-10 h-10 rounded-full bg-white text-slate-600 shadow-lg flex items-center justify-center">
+                       <Share2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  
+                  {/* Save */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-600 bg-white/80 backdrop-blur px-2 py-1 rounded-md shadow-sm">{isSaved ? 'Saved' : 'Save'}</span>
+                    <button onClick={handleSave} className={`w-10 h-10 rounded-full shadow-lg flex items-center justify-center ${isSaved ? 'bg-indigo-100 text-indigo-600' : 'bg-white text-slate-600'}`}>
+                       {isSaved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
+                    </button>
+                  </div>
 
-                <motion.button 
-                    whileTap={{ scale: 0.9 }}
-                    onClick={toggleSpeech}
-                    className={`w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-colors ${isSpeaking ? 'bg-indigo-100 text-indigo-600 animate-pulse' : 'bg-white text-slate-600'}`}
-                >
-                    {isSpeaking ? <StopCircle className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-                </motion.button>
-                
-                <motion.button 
-                    whileTap={{ scale: 0.9 }}
-                    onClick={handleSave}
-                    className={`w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-colors ${isSaved ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}
-                >
-                    {isSaved ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
-                </motion.button>
-            </div>
+                  {/* Read Aloud */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-600 bg-white/80 backdrop-blur px-2 py-1 rounded-md shadow-sm">Read</span>
+                    <button onClick={toggleSpeech} className={`w-10 h-10 rounded-full shadow-lg flex items-center justify-center ${isSpeaking ? 'bg-indigo-100 text-indigo-600 animate-pulse' : 'bg-white text-slate-600'}`}>
+                       {isSpeaking ? <StopCircle className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                    </button>
+                  </div>
 
-            <motion.button 
-                whileTap={{ scale: 0.95 }}
-                onClick={startQuiz}
-                className="flex items-center gap-2 px-6 py-3.5 bg-indigo-600 text-white rounded-full font-bold text-sm shadow-xl shadow-indigo-500/30"
-            >
-                <BrainCircuit className="w-5 h-5" /> 
-                <span>Start Quiz</span>
-            </motion.button>
+                   {/* Quiz */}
+                   <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-600 bg-white/80 backdrop-blur px-2 py-1 rounded-md shadow-sm">Quiz</span>
+                    <button onClick={startQuiz} className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 shadow-lg flex items-center justify-center border border-indigo-100">
+                       <BrainCircuit className="w-4 h-4" />
+                    </button>
+                  </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Main Toggle Button */}
+          <button 
+            onClick={() => setIsFabOpen(!isFabOpen)}
+            className={`w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-all duration-300 ${isFabOpen ? 'bg-slate-800 rotate-45' : 'bg-indigo-600 hover:bg-indigo-700'}`}
+          >
+             <Plus className="w-7 h-7" />
+          </button>
        </div>
 
        {/* --- VOICE SETTINGS MODAL --- */}
        <VoiceSettingsModal 
-          isOpen={showVoiceSettings}
-          onClose={() => setShowVoiceSettings(false)}
-          voices={voices}
-          currentVoice={currentVoice}
-          onSelect={setCurrentVoice}
-          rate={speechRate}
-          onRateChange={setSpeechRate}
+         isOpen={showVoiceSettings}
+         onClose={() => setShowVoiceSettings(false)}
+         voices={voices}
+         currentVoice={currentVoice}
+         onSelect={setCurrentVoice}
+         rate={speechRate}
+         onRateChange={setSpeechRate}
        />
 
     </div>

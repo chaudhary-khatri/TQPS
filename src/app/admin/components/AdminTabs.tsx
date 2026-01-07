@@ -19,15 +19,20 @@ import {
   ImageIcon,
   ShieldCheck,
   Database,
-  Sparkles
+  Sparkles,
+  Users,
+  Cpu // Icon for AI Usage
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { motion, AnimatePresence } from "framer-motion";
 
-// Import the Contacts component and its specific interface
+// Import Components
 import Contacts, { ContactMessage } from "@/app/admin/contacts/page";
 import BannerManager from "@/app/admin/banners/BannerManager"; 
 import MetadataManager from "@/app/admin/components/MetadataManager";
+import CommunityManager from "@/app/admin/community/page";
+// ✅ Import New AI Usage Manager
+import AIUsageManager from "@/app/admin/ai-usage/page";
 
 //================================================================//
 // 1. INTERFACES
@@ -40,7 +45,8 @@ interface AdminTabsProps {
   aiNotesContent: React.ReactNode;
 }
 
-type TabId = "repository" | "dashboard" | "blogs" | "contacts" | "submissions" | "banners" | "metadata" | "ai-notes";
+// ✅ Added "ai-usage" to TabId type
+type TabId = "repository" | "dashboard" | "blogs" | "contacts" | "submissions" | "banners" | "metadata" | "ai-notes" | "community" | "ai-usage";
 
 const GlassCard = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
   <div className={`
@@ -75,14 +81,17 @@ const AdminTabs: React.FC<AdminTabsProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
 
+  // ✅ Added AI Usage Tab
   const tabs = [
     { id: "dashboard", label: "Dashboard", icon: <AreaChart size={18} /> },
+    { id: "ai-usage", label: "AI Usage & Cost", icon: <Cpu size={18} /> }, // New Tab
     { id: "ai-notes", label: "AI Notes", icon: <Sparkles size={18} /> },
     { id: "submissions", label: "Submissions", icon: <Layers size={18} /> },
     { id: "repository", label: "Repository", icon: <FileText size={18} /> },
     { id: "metadata", label: "Metadata", icon: <Database size={18} /> },
     { id: "banners", label: "Banners", icon: <ImageIcon size={18} /> },
     { id: "blogs", label: "Content", icon: <Feather size={18} /> },
+    { id: "community", label: "Community", icon: <Users size={18} /> },
     {
       id: "contacts",
       label: "Messages",
@@ -348,6 +357,9 @@ const AdminTabs: React.FC<AdminTabsProps> = ({
                   {activeTab === "banners" && <BannerManager />} 
                   {activeTab === "metadata" && <MetadataManager />}
                   {activeTab === "ai-notes" && aiNotesContent}
+                  {activeTab === "community" && <CommunityManager />}
+                  {/* ✅ Render AI Usage Manager */}
+                  {activeTab === "ai-usage" && <AIUsageManager />}
                   
                   {activeTab === "contacts" && (
                     <Contacts
