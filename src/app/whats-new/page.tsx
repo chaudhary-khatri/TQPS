@@ -6,13 +6,21 @@ import { motion } from "framer-motion";
 import { 
   ArrowLeft, Star, Zap, Layout, 
   GitCommit, Sparkles, 
-  Globe, CheckCircle2, Home, Smartphone
+  Globe, CheckCircle2, Home, Smartphone,
+  BrainCircuit
 } from "lucide-react";
 
 // --- 1. CONFIGURATION ---
 
 // Color mapping to ensure Tailwind classes purge correctly
 const COLOR_THEMES: Record<string, { badge: string, border: string, iconBg: string, iconColor: string, gradient: string }> = {
+  violet: {
+    badge: "bg-violet-100 text-violet-700 border-violet-200",
+    border: "border-violet-100",
+    iconBg: "bg-violet-50",
+    iconColor: "text-violet-600",
+    gradient: "from-violet-500"
+  },
   rose: {
     badge: "bg-rose-100 text-rose-700 border-rose-200",
     border: "border-rose-100",
@@ -45,12 +53,27 @@ const COLOR_THEMES: Record<string, { badge: string, border: string, iconBg: stri
 
 const releases = [
   {
+    version: "v1.0.5",
+    date: "January 12, 2026",
+    title: "AI Knowledge Hub 2.0",
+    description: "A massive update to our learning tools. We've redesigned the Notes and Question Paper repositories with a focus on personalization and discovery.",
+    icon: <BrainCircuit className="w-5 h-5" />, 
+    theme: "violet", 
+    features: [
+      "New 'Picked for You' widgets based on your University & Course",
+      "Redesigned 'Wizard Mode' for creating AI Mock Tests step-by-step",
+      "Smart Duplicate Detection to save your AI credits",
+      "Premium iOS-style Glassmorphism UI across all repositories",
+      "Enhanced Search with live filtering and mobile optimization"
+    ]
+  },
+  {
     version: "v1.0.4",
     date: "January 7, 2026",
     title: "Home Experience Redesign",
     description: "A major visual overhaul bringing iOS-style aesthetics and vibrant tools to your home screen.",
     icon: <Layout className="w-5 h-5" />, 
-    theme: "rose", // Using 'rose' to match the Last Minute Prep vibe
+    theme: "rose", 
     features: [
       "New iOS-style Glassmorphism Quick Actions",
       "Vibrant Gradient Feature Cards for Powerful Tools",
@@ -64,7 +87,7 @@ const releases = [
     date: "January 6, 2026",
     title: "Profile & Referral Overhaul",
     description: "A complete redesign of the user profile experience with a new glassmorphic UI and a rewarding referral system.",
-    icon: <UserIcon />, 
+    icon: <Sparkles className="w-5 h-5" />, 
     theme: "indigo",
     features: [
       "New iOS-style Glassmorphism UI for Profile",
@@ -105,10 +128,6 @@ const releases = [
 ];
 
 // --- COMPONENTS ---
-
-function UserIcon() {
-  return <Sparkles className="w-5 h-5" />;
-}
 
 const GlassCard = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
   <div className={`relative overflow-hidden bg-white/80 backdrop-blur-2xl border border-white/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-[2rem] ${className}`}>

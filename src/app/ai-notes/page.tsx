@@ -8,7 +8,8 @@ import {
   Library, Filter, ArrowUp,
   Calendar, AlertCircle, FileText,
   BrainCircuit, Lightbulb, Eye, Star, 
-  WifiOff, RefreshCw
+  WifiOff, RefreshCw, ArrowRight, CheckCircle,
+  Info, ArrowLeft // Added ArrowLeft
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
@@ -23,33 +24,18 @@ import { debounce } from 'lodash';
 // --- COMPONENTS ---
 
 const GlassCard = ({ children, className = "", onClick }: { children: React.ReactNode; className?: string; onClick?: () => void }) => (
-  <div onClick={onClick} className={`bg-white/80 backdrop-blur-md border border-white/60 shadow-sm rounded-2xl md:rounded-3xl overflow-hidden ${className}`}>
+  <div onClick={onClick} className={`bg-white/80 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-[2rem] overflow-hidden ${className}`}>
     {children}
   </div>
 );
 
-const FilterBadge = ({ active, label, onClick, icon: Icon }: any) => (
-  <button 
-    onClick={onClick}
-    className={`
-      flex items-center gap-2 px-3 py-2 md:px-4 md:py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap
-      ${active 
-        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200 scale-105' 
-        : 'bg-white border border-indigo-50 text-slate-500 hover:bg-indigo-50 hover:text-indigo-600'}
-    `}
-  >
-    {Icon && <Icon className="w-3 h-3" />}
-    {label}
-  </button>
-);
-
 const GuidingTip = ({ text }: { text: string }) => (
   <motion.div 
-    initial={{ opacity: 0, y: 5 }}
+    initial={{ opacity: 0, y: -5 }}
     animate={{ opacity: 1, y: 0 }}
-    className="flex items-start gap-2 mt-2 text-[11px] text-indigo-500 font-medium bg-indigo-50/50 p-2 rounded-lg border border-indigo-100/50"
+    className="flex items-center gap-2 mt-2 px-3 py-2 bg-indigo-50/50 rounded-xl border border-indigo-100/50 text-[11px] font-semibold text-indigo-600"
   >
-    <Lightbulb className="w-3 h-3 flex-shrink-0 mt-0.5" />
+    <Lightbulb className="w-3.5 h-3.5 flex-shrink-0" />
     <span>{text}</span>
   </motion.div>
 );
@@ -57,36 +43,34 @@ const GuidingTip = ({ text }: { text: string }) => (
 const DuplicateModal = ({ isOpen, onClose, onForce, existingNote }: any) => {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md">
       <motion.div 
-        initial={{ scale: 0.9, opacity: 0 }}
+        initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        // Added mx-auto and width constraints for mobile
-        className="bg-white rounded-2xl md:rounded-3xl p-5 md:p-6 max-w-md w-full shadow-2xl border border-indigo-100 mx-4"
+        className="bg-white rounded-[2rem] p-6 max-w-md w-full shadow-2xl border border-white/50"
       >
-        <div className="flex items-center gap-3 mb-4 text-amber-600 bg-amber-50 p-3 rounded-2xl">
-          <AlertCircle className="w-6 h-6" />
-          <h3 className="font-bold text-lg">Note Already Exists!</h3>
+        <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mb-4 mx-auto">
+            <CheckCircle className="w-6 h-6 text-emerald-600" />
         </div>
         
-        <p className="text-slate-600 mb-6 leading-relaxed text-sm md:text-base">
-          We found an existing note for <strong>{existingNote?.title}</strong>. 
-          Use the existing one to save AI credits.
+        <h3 className="font-bold text-xl text-center text-slate-800 mb-2">Note Already Exists</h3>
+        <p className="text-slate-500 text-center mb-6 text-sm leading-relaxed">
+          Great news! A note for <strong>{existingNote?.title}</strong> is already in our library. You can open it instantly or regenerate a new version.
         </p>
 
         <div className="flex flex-col gap-3">
           <button 
             onClick={onClose} 
-            className="w-full py-3 md:py-3.5 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center justify-center gap-2"
+            className="w-full py-3.5 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 flex items-center justify-center gap-2"
           >
-            <FileText className="w-4 h-4" /> View Existing Note
+            <FileText className="w-4 h-4" /> Open Existing Note
           </button>
           
           <button 
             onClick={onForce}
-            className="w-full py-3 md:py-3.5 bg-white border border-slate-200 text-slate-500 rounded-xl font-bold hover:bg-slate-50 hover:text-red-500 transition-all text-sm"
+            className="w-full py-3.5 bg-white border border-slate-200 text-slate-500 rounded-xl font-bold hover:bg-slate-50 hover:text-slate-700 transition-all text-sm"
           >
-            Re-generate anyway
+            Generate New Version
           </button>
         </div>
       </motion.div>
@@ -108,20 +92,18 @@ export default function AINotesPage() {
   const [lastDoc, setLastDoc] = useState<any>(null);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [fetchError, setFetchError] = useState(false); // ✅ Added Fetch Error State
+  const [fetchError, setFetchError] = useState(false);
   
   // Filters
-  const [sortBy, setSortBy] = useState<'newest' | 'oldest'>('newest');
   const [isSearching, setIsSearching] = useState(false);
   const [exactMatch, setExactMatch] = useState<any>(null);
   const [showModal, setShowModal] = useState(false);
   
   const lastFetchTime = useRef<number>(0);
 
-  // --- 1. FETCH LOGIC ---
-  const fetchNotes = useCallback(async (isLoadMore = false, search = "", sortMode = 'newest') => {
+  // --- FETCH LOGIC ---
+  const fetchNotes = useCallback(async (isLoadMore = false, search = "") => {
     const now = Date.now();
-    // Cache check to prevent spamming
     if (!isLoadMore && !search && now - lastFetchTime.current < 2000 && notes.length > 0) {
         setLoadingNotes(false);
         return; 
@@ -129,7 +111,7 @@ export default function AINotesPage() {
     lastFetchTime.current = now;
 
     try {
-      setFetchError(false); // Reset error state on new attempt
+      setFetchError(false);
 
       if (!isLoadMore) {
         setLoadingNotes(true);
@@ -147,14 +129,13 @@ export default function AINotesPage() {
             orderBy('topic_normalized'), 
             where('topic_normalized', '>=', search.toLowerCase()), 
             where('topic_normalized', '<=', search.toLowerCase() + '\uf8ff'),
-            limit(9)
+            limit(6)
           );
       } else {
-         const direction = sortMode === 'newest' ? 'desc' : 'asc';
          if (isLoadMore && lastDoc) {
-            q = query(notesRef, orderBy('createdAt', direction), startAfter(lastDoc), limit(9));
+            q = query(notesRef, orderBy('createdAt', 'desc'), startAfter(lastDoc), limit(6));
          } else {
-            q = query(notesRef, orderBy('createdAt', direction), limit(9));
+            q = query(notesRef, orderBy('createdAt', 'desc'), limit(6));
          }
       }
 
@@ -168,38 +149,34 @@ export default function AINotesPage() {
       }
 
       setLastDoc(snapshot.docs[snapshot.docs.length - 1]);
-      setHasMore(snapshot.docs.length === 9);
+      setHasMore(snapshot.docs.length === 6);
 
     } catch (e: any) {
       console.error("Error fetching notes:", e);
-      // Only set UI error if it's the initial fetch, not load more
-      if (!isLoadMore) {
-        setFetchError(true);
-      } else {
-        toast.error("Could not load more notes. Please check connection.");
-      }
+      if (!isLoadMore) setFetchError(true);
+      else toast.error("Connection error");
     } finally {
       setLoadingNotes(false);
       setLoadingMore(false);
     }
   }, [lastDoc, notes.length]);
 
-  // Smart Query
+  // Smart Query Debounce
   const runSmartQuery = useCallback(
     debounce(async (subject: string, topic: string) => {
         if (!subject && !topic) { fetchNotes(false); return; }
 
         setIsSearching(true);
-        
         try {
             const notesRef = collection(db, 'ai_notes');
             let q;
 
+            // Prioritize Topic Search
             if (topic.length > 2) {
                 const term = topic.toLowerCase();
-                q = query(notesRef, orderBy('topic_normalized'), where('topic_normalized', '>=', term), where('topic_normalized', '<=', term + '\uf8ff'), limit(10));
+                q = query(notesRef, orderBy('topic_normalized'), where('topic_normalized', '>=', term), where('topic_normalized', '<=', term + '\uf8ff'), limit(6));
             } else if (subject.length > 2) {
-                q = query(notesRef, where('subject', '==', subject), limit(10));
+                q = query(notesRef, where('subject', '==', subject), limit(6));
             } else {
                 setIsSearching(false); return;
             }
@@ -216,8 +193,7 @@ export default function AINotesPage() {
             setExactMatch(match || null);
 
         } catch (e) { 
-          // Silent failure for search is better UX, but log it
-          console.error("Smart query error:", e); 
+          console.error(e); 
         } finally { 
           setIsSearching(false); 
         }
@@ -227,10 +203,10 @@ export default function AINotesPage() {
 
   useEffect(() => {
     setLastDoc(null);
-    fetchNotes(false, "", sortBy);
+    fetchNotes(false);
     const unsub = onAuthStateChanged(auth, setUser);
     return () => unsub();
-  }, [sortBy]); 
+  }, []); 
 
   useEffect(() => {
       runSmartQuery(formData.subject, formData.topic);
@@ -244,7 +220,6 @@ export default function AINotesPage() {
       else { performGeneration(false); }
   };
 
-  // ✅ IMPROVED: Robust Error Handling in Generation
   const performGeneration = async (force: boolean) => {
       setShowModal(false);
       setGenLoading(true);
@@ -258,275 +233,226 @@ export default function AINotesPage() {
         
         const data = await res.json();
         
-        if (!res.ok) {
-            // Handle specific status codes
-            if (res.status === 429) {
-                throw new Error(data.error || "Daily limit reached. Please check your credits.");
-            }
-            throw new Error(data.error || "Failed to generate note.");
-        }
+        if (!res.ok) throw new Error(data.error || "Failed to generate note.");
 
         if (data.noteId) {
-            toast.success(force ? "Note Updated Successfully!" : "Note Generated Successfully!");
+            toast.success(force ? "Note Updated!" : "Note Generated!");
             router.push(`/ai-notes/${data.noteId}`);
         } else { 
-            throw new Error("Invalid response from server. Please try again."); 
+            throw new Error("Invalid response."); 
         }
 
       } catch (err: any) { 
-        console.error("Generation Error:", err);
-        // Display the actual error message from the server or catch block
-        toast.error(err.message || "An unexpected error occurred."); 
+        toast.error(err.message || "An error occurred."); 
       } finally { 
         setGenLoading(false); 
       }
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 relative font-sans selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 relative font-sans overflow-x-hidden">
       
-      {/* Background Decor */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-         <div className="absolute top-0 right-0 w-[300px] md:w-[600px] h-[300px] md:h-[600px] bg-indigo-100/40 rounded-full blur-[80px] md:blur-[120px] opacity-60" />
-         <div className="absolute bottom-0 left-0 w-[250px] md:w-[500px] h-[250px] md:h-[500px] bg-purple-100/40 rounded-full blur-[80px] md:blur-[120px] opacity-60" />
+      {/* Background Ambience */}
+      <div className="fixed inset-0 pointer-events-none -z-10">
+         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-100/50 rounded-full blur-[120px] opacity-70" />
+         <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-purple-100/50 rounded-full blur-[120px] opacity-70" />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-6 md:py-12">
+      <div className="max-w-3xl mx-auto px-4 py-8 md:py-16">
         
-        {/* --- HEADER --- */}
-        <div className="text-center mb-6 md:mb-10">
-           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-indigo-100 text-indigo-600 text-[10px] font-bold uppercase tracking-widest mb-3 md:mb-4 shadow-sm">
-              <Sparkles className="w-3 h-3" /> Smart Knowledge Engine
+        {/* --- BACK BUTTON --- */}
+        <div className="mb-6">
+            <button 
+                onClick={() => router.back()} 
+                className="group flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors pl-2"
+            >
+                <div className="p-2 rounded-full bg-white border border-slate-200 shadow-sm group-hover:border-indigo-200 transition-colors">
+                    <ArrowLeft className="h-4 w-4" />
+                </div>
+                <span className="font-medium text-sm">Back</span>
+            </button>
+        </div>
+
+        {/* --- HERO SECTION --- */}
+        <div className="text-center mb-10">
+           <div className="inline-flex items-center gap-2 px-3 py-1 bg-white border border-indigo-100 rounded-full text-[10px] font-bold text-indigo-600 uppercase tracking-widest mb-4 shadow-sm">
+              <Sparkles className="w-3 h-3 fill-indigo-600" /> AI Powered
            </div>
-           <h1 className="text-2xl md:text-5xl font-black tracking-tight text-slate-900 mb-2 md:mb-4">
-             AI Notes <span className="text-indigo-600">Generator</span>
+           <h1 className="text-3xl md:text-5xl font-black tracking-tight text-slate-900 mb-4 leading-tight">
+             What do you want to <br className="hidden md:block"/> <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-violet-600">master today?</span>
            </h1>
-           <p className="text-slate-500 max-w-xl mx-auto text-sm md:text-base font-medium leading-relaxed px-2">
-             Start typing your topic below. Our <strong>Smart System</strong> will check the library first 
-             to save you time.
+           <p className="text-slate-500 text-xs md:text-base max-w-lg mx-auto">
+             Enter a topic, & our AI will instantly generate study notes, summaries, and key points for you.
            </p>
         </div>
 
-        {/* --- SMART FORM --- */}
-        <div className="relative max-w-4xl mx-auto mb-10 md:mb-16 z-20">
-            <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-3xl blur-2xl opacity-10 transform scale-95 translate-y-4" />
-            
-            {/* Optimized GlassCard padding for Mobile */}
-            <GlassCard className="p-5 md:p-10 border-indigo-50 shadow-2xl shadow-indigo-100/50 relative z-10">
-                <form onSubmit={handleGenerateClick} className="flex flex-col md:flex-row gap-4 md:gap-6 items-start">
-                    
-                    {/* Subject */}
-                    <div className="flex-1 w-full space-y-1.5 md:space-y-2">
-                        <label className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            <BookOpen className="w-3.5 h-3.5" /> Subject
-                        </label>
-                        <input 
-                            value={formData.subject}
-                            onChange={(e) => setFormData({...formData, subject: e.target.value})}
-                            placeholder="e.g. Physics"
-                            // Text-base prevents iOS zoom
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 md:py-4 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all font-bold text-slate-800 text-base"
-                        />
-                        {!formData.subject && <GuidingTip text="Start with a broad subject like 'Biology'." />}
-                    </div>
-                    
-                    {/* Topic */}
-                    <div className="flex-[2] w-full space-y-1.5 md:space-y-2">
-                        <label className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            <GraduationCap className="w-3.5 h-3.5" /> Topic
-                        </label>
-                        <div className="relative">
+        {/* --- MAIN GENERATOR CARD --- */}
+        <div className="relative z-20 mb-10">
+            <GlassCard className="p-2 md:p-3 relative z-10 !rounded-[2.5rem] shadow-2xl shadow-indigo-100/80 border-white/80">
+                <form onSubmit={handleGenerateClick}>
+                    <div className="flex flex-col gap-2 bg-slate-50/50 rounded-[2rem] p-2 border border-slate-100">
+                        
+                        {/* Subject Input */}
+                        <div className="relative group bg-white rounded-[1.5rem] shadow-sm border border-slate-100 focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-100 transition-all">
+                            <div className="absolute left-5 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-full bg-indigo-50 text-indigo-600">
+                                <BookOpen className="w-4 h-4" />
+                            </div>
+                            <input 
+                                value={formData.subject}
+                                onChange={(e) => setFormData({...formData, subject: e.target.value})}
+                                placeholder="Subject (e.g. Physics)"
+                                className="w-full pl-16 pr-6 py-5 bg-transparent outline-none font-bold text-slate-800 placeholder:text-slate-400 text-base"
+                            />
+                        </div>
+
+                        {/* Topic Input */}
+                        <div className="relative group bg-white rounded-[1.5rem] shadow-sm border border-slate-100 focus-within:border-purple-300 focus-within:ring-4 focus-within:ring-purple-100 transition-all">
+                            <div className="absolute left-5 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-full bg-purple-50 text-purple-600">
+                                <BrainCircuit className="w-4 h-4" />
+                            </div>
                             <input 
                                 value={formData.topic}
                                 onChange={(e) => setFormData({...formData, topic: e.target.value})}
-                                placeholder="e.g. Quantum Entanglement"
-                                // Text-base prevents iOS zoom
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 md:py-4 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all font-bold text-slate-800 text-base"
+                                placeholder="Topic (e.g. Thermodynamics)"
+                                className="w-full pl-16 pr-12 py-5 bg-transparent outline-none font-bold text-slate-800 placeholder:text-slate-400 text-base"
                             />
                             {isSearching && (
-                                <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                                <div className="absolute right-5 top-1/2 -translate-y-1/2">
                                     <Loader2 className="w-5 h-5 animate-spin text-indigo-400" />
                                 </div>
                             )}
                         </div>
-                        {!formData.topic ? (
-                            <GuidingTip text="Be specific! Try 'Newton's Second Law'." />
-                        ) : (
-                            isSearching ? (
-                                <p className="text-[11px] text-indigo-500 font-bold mt-1 animate-pulse">Searching existing notes...</p>
-                            ) : exactMatch ? (
-                                <p className="text-[11px] text-emerald-600 font-bold mt-1 flex items-center gap-1">
-                                    <Sparkles className="w-3 h-3" /> Exact match found!
-                                </p>
-                            ) : notes.length === 0 && !fetchError ? (
-                                <p className="text-[11px] text-slate-400 font-medium mt-1">No duplicates found. Ready to generate.</p>
-                            ) : null
-                        )}
                     </div>
 
-                    {/* Button */}
-                    <div className="w-full md:w-auto mt-2 md:mt-auto md:pt-2">
-                          <button 
+                    {/* Dynamic Action Button */}
+                    <div className="mt-2">
+                        <button 
                             disabled={genLoading}
                             type="submit"
                             className={`
-                                w-full px-8 py-3.5 md:py-4 rounded-xl font-bold text-base transition-all flex items-center justify-center gap-2 whitespace-nowrap min-w-[200px] md:h-[58px]
+                                w-full py-5 rounded-[2rem] font-bold text-lg transition-all flex items-center justify-center gap-2 shadow-xl hover:shadow-2xl hover:-translate-y-1
                                 ${exactMatch 
-                                ? "bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg shadow-emerald-200" 
-                                : "bg-slate-900 text-white hover:bg-slate-800 shadow-xl"}
-                                disabled:opacity-70 disabled:cursor-not-allowed
+                                ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-emerald-200" 
+                                : "bg-slate-900 text-white shadow-slate-200"}
+                                disabled:opacity-80 disabled:cursor-not-allowed disabled:transform-none
                             `}
                         >
                             {genLoading ? (
-                                <><Loader2 className="w-5 h-5 animate-spin" /> Generating...</>
+                                <><Loader2 className="w-5 h-5 animate-spin" /> Working on it...</>
                             ) : exactMatch ? (
-                                <><FileText className="w-5 h-5" /> View Note</>
+                                <><FileText className="w-5 h-5" /> Open Existing Note</>
                             ) : (
-                                <><Zap className="w-5 h-5 text-yellow-300 fill-yellow-300" /> Generate</>
+                                <><Zap className="w-5 h-5 text-yellow-300 fill-yellow-300" /> Generate Notes</>
                             )}
                         </button>
                     </div>
                 </form>
             </GlassCard>
+
+            {/* Smart Tips */}
+            <div className="flex justify-center mt-6">
+                {!formData.topic ? (
+                    <p className="text-xs text-slate-400 font-medium flex items-center gap-2">
+                        <Info className="w-3 h-3" /> Try specific topics like "Cell Division" or "Ohm's Law"
+                    </p>
+                ) : exactMatch ? (
+                    <p className="text-xs text-emerald-600 font-bold flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
+                        <CheckCircle className="w-3 h-3" /> Found in library! Save your credits.
+                    </p>
+                ) : (
+                    <p className="text-xs text-slate-400 font-medium flex items-center gap-2">
+                        <Sparkles className="w-3 h-3 text-indigo-500" /> AI will generate fresh content for this topic.
+                    </p>
+                )}
+            </div>
         </div>
 
-        {/* --- LIBRARY SECTION --- */}
-        <div className="max-w-7xl mx-auto">
-            
-            {/* Toolbar */}
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-6 mb-6 md:mb-8">
-                <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-lg text-slate-700 flex items-center gap-2">
-                        <Library className="w-5 h-5 text-indigo-500" />
-                        {formData.topic ? "Live Matches" : "Community Library"}
-                    </h3>
-                </div>
-
-                {/* Horizontal scroll enabled for mobile filters */}
-                <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto no-scrollbar">
-                    <span className="text-xs font-bold text-slate-400 uppercase mr-2 hidden md:block">Sort By:</span>
-                    <FilterBadge active={sortBy === 'newest'} label="Newest" icon={Calendar} onClick={() => setSortBy('newest')} />
-                    <FilterBadge active={sortBy === 'oldest'} label="Oldest" icon={Calendar} onClick={() => setSortBy('oldest')} />
-                </div>
+        {/* --- LIBRARY SECTION (Secondary Focus) --- */}
+        <div className="relative">
+            <div className="flex items-center gap-4 mb-6">
+                <div className="h-px bg-slate-200 flex-1" />
+                <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider">
+                    {formData.topic ? "Relevant Notes" : "Recent Creations"}
+                </h3>
+                <div className="h-px bg-slate-200 flex-1" />
             </div>
 
-            {/* Content Grid */}
-            <div className="min-h-[300px]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {fetchError ? (
-                    // ✅ NEW: Specific Error UI for Fetch Failures
-                    <div className="flex flex-col items-center justify-center py-20 text-center">
-                        <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-4">
-                            <WifiOff className="w-8 h-8" />
-                        </div>
-                        <h3 className="text-lg font-bold text-slate-700 mb-2">Connection Error</h3>
-                        <p className="text-slate-500 max-w-sm mb-6">We couldn't load the notes library. Please check your internet connection and try again.</p>
-                        <button 
-                            onClick={() => fetchNotes(false, "", sortBy)}
-                            className="px-6 py-2.5 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-lg shadow-indigo-200"
-                        >
-                            <RefreshCw className="w-4 h-4" /> Retry
-                        </button>
+                    <div className="col-span-full py-10 text-center">
+                        <WifiOff className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                        <p className="text-sm text-slate-500">Library unavailable</p>
+                        <button onClick={() => fetchNotes(false)} className="text-xs text-indigo-600 font-bold mt-2">Retry</button>
                     </div>
                 ) : loadingNotes ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                        {[1,2,3].map(i => <div key={i} className="h-48 bg-white border border-slate-100 rounded-3xl animate-pulse shadow-sm" />)}
-                    </div>
+                    [1,2].map(i => <div key={i} className="h-24 bg-white rounded-3xl animate-pulse" />)
                 ) : notes.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                        {notes.map((note, i) => (
-                            <motion.div 
-                                key={note.id || i}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.2 }}
+                    notes.map((note, i) => (
+                        <motion.div 
+                            key={note.id || i}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: i * 0.05 }}
+                        >
+                            <GlassCard 
+                                onClick={() => router.push(`/ai-notes/${note.id}`)}
+                                className={`p-5 flex items-start gap-4 cursor-pointer hover:bg-white transition-colors group ${note.id === exactMatch?.id ? 'ring-2 ring-emerald-400 bg-emerald-50/50' : 'bg-white/60'}`}
                             >
-                                <GlassCard 
-                                    onClick={() => router.push(`/ai-notes/${note.id}`)}
-                                    className={`
-                                        p-5 md:p-6 h-full flex flex-col cursor-pointer group transition-all relative
-                                        ${note.id === exactMatch?.id ? 'ring-2 ring-emerald-400 bg-emerald-50/30' : 'hover:border-indigo-300 hover:-translate-y-1 bg-white'}
-                                    `}
-                                >
-                                    {note.id === exactMatch?.id && (
-                                        <div className="absolute top-3 right-3 px-2 py-0.5 bg-emerald-100 text-emerald-600 text-[9px] font-bold uppercase rounded-full">
-                                            Exact Match
-                                        </div>
+                                {/* Icon container: Top aligned to support multiline title */}
+                                <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl shadow-sm group-hover:scale-110 transition-transform shrink-0">
+                                    {note.emoji || '📝'}
+                                </div>
+                                
+                                <div className="flex-1 min-w-0">
+                                    {/* Full Title: No truncate, allows wrapping */}
+                                    <h4 className="font-bold text-slate-800 text-sm md:text-base leading-snug break-words mb-1.5">
+                                        {note.title}
+                                    </h4>
+                                    
+                                    {/* Brief Summary: Truncated to 2 lines for tidiness */}
+                                    {note.summary && (
+                                        <p className="text-xs text-slate-500 line-clamp-2 mb-2 leading-relaxed">
+                                            {note.summary}
+                                        </p>
                                     )}
 
-                                    <div className="flex justify-between items-start mb-3">
-                                        <span className="text-2xl">{note.emoji || '📄'}</span>
-                                        <span className="text-[10px] font-bold px-2 py-1 bg-slate-100 rounded text-slate-500 uppercase group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
+                                    {/* Metadata Footer */}
+                                    <div className="flex flex-wrap items-center gap-2 text-[10px] md:text-xs text-slate-400 mt-auto">
+                                        <span className="font-medium bg-slate-100 px-2 py-0.5 rounded text-slate-600 line-clamp-1 max-w-[120px]">
                                             {note.subject}
                                         </span>
-                                    </div>
-                                    <h4 className="font-bold text-slate-800 mb-2 line-clamp-1">{note.title}</h4>
-                                    <p className="text-xs text-slate-500 line-clamp-2 mb-4 leading-relaxed">
-                                        {note.summary}
-                                    </p>
-                                    
-                                    <div className="mt-auto pt-3 border-t border-slate-100 flex justify-between items-center gap-2">
-                                        <span className="text-[10px] font-bold text-slate-400">
-                                            {new Date(note.createdAt?.seconds * 1000 || Date.now()).toLocaleDateString()}
+                                        <span>•</span>
+                                        <span className="flex items-center gap-1">
+                                            <Eye className="w-3 h-3" /> {note.views || 0}
                                         </span>
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400" title="Total Views">
-                                                <Eye className="w-3 h-3" />
-                                                <span>{note.views || 0}</span>
-                                            </div>
-                                            <div className="flex items-center gap-1 text-[10px] font-bold text-slate-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100">
-                                                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                                                <span>
-                                                    {note.ratingCount > 0 
-                                                        ? (note.ratingSum / note.ratingCount).toFixed(1) 
-                                                        : 'New'}
-                                                </span>
-                                            </div>
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    const params = new URLSearchParams({ subject: note.subject, topic: note.title });
-                                                    router.push(`/mock-test?${params.toString()}`);
-                                                }}
-                                                className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white transition-colors"
-                                                title="Take Quiz"
-                                            >
-                                                <BrainCircuit className="w-3.5 h-3.5" />
-                                            </button>
-                                        </div>
                                     </div>
-                                </GlassCard>
-                            </motion.div>
-                        ))}
-                    </div>
+                                </div>
+
+                                <div className="self-center w-8 h-8 rounded-full border border-slate-100 flex items-center justify-center text-slate-300 group-hover:bg-indigo-600 group-hover:text-white transition-all shrink-0">
+                                    <ArrowRight className="w-4 h-4" />
+                                </div>
+                            </GlassCard>
+                        </motion.div>
+                    ))
                 ) : (
-                    <div className="text-center py-20 bg-white/40 rounded-3xl border border-dashed border-slate-300">
-                        <Search className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                        <h3 className="text-lg font-bold text-slate-600">No matching notes found</h3>
-                        <p className="text-slate-400 text-sm mb-6">You'll be the first to generate this topic!</p>
+                    <div className="col-span-full py-10 text-center text-slate-400 text-sm">
+                        Start typing to find or create notes.
                     </div>
                 )}
             </div>
             
-            {/* Load More */}
-            {!formData.topic && hasMore && !loadingNotes && !fetchError && notes.length > 0 && (
-                <div className="mt-12 text-center pb-12">
+            {hasMore && notes.length > 0 && !loadingNotes && (
+                <div className="mt-8 text-center">
                     <button 
-                        onClick={() => fetchNotes(true, "", sortBy)}
+                        onClick={() => fetchNotes(true)}
                         disabled={loadingMore}
-                        className="px-6 py-2 bg-white border border-slate-200 rounded-full text-xs font-bold text-slate-500 hover:bg-slate-50 disabled:opacity-50"
+                        className="text-xs font-bold text-slate-400 hover:text-indigo-600 transition-colors"
                     >
-                        {loadingMore ? "Loading..." : "Load More Activity"}
+                        {loadingMore ? "Loading..." : "Load older notes"}
                     </button>
                 </div>
             )}
         </div>
-
-        <button 
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="fixed bottom-8 right-8 p-3 bg-white text-slate-800 border border-slate-200 rounded-full shadow-xl hover:bg-slate-50 transition-colors z-50 md:block hidden"
-        >
-            <ArrowUp className="w-5 h-5" />
-        </button>
 
       </div>
 

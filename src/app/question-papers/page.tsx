@@ -25,7 +25,7 @@ import { toast } from "react-hot-toast";
 import {
   Search, X, ArrowRight, Bookmark, Filter, Download,
   ChevronUp, ArrowLeft, FileText, School, BookOpen,
-  Library, GraduationCap, Calendar, Loader2, Info, Lightbulb, Sparkles
+  Library, GraduationCap, Calendar, Loader2, Info, Lightbulb, Sparkles, Star
 } from "lucide-react";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { motion, AnimatePresence } from "framer-motion";
@@ -40,10 +40,47 @@ const GlassCard = ({ children, className = "", delay = 0, onClick }: { children:
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.3, delay: delay, ease: "easeOut" }}
-    className={`relative overflow-hidden bg-white/90 backdrop-blur-md border border-white/40 shadow-sm rounded-3xl ${className}`}
+    className={`relative overflow-hidden bg-white/80 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-[2rem] ${className}`}
   >
     {children}
   </motion.div>
+);
+
+// New Premium Recommendation Card (iOS Style)
+const RecommendationCard = ({ paper }: { paper: any }) => (
+  <Link href={`/question-papers/${paper.id}`} className="block min-w-[260px] md:min-w-[300px] snap-center">
+    <motion.div 
+      whileHover={{ y: -4, scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      className="group relative h-full bg-white/60 backdrop-blur-2xl border border-white/50 p-5 rounded-[24px] shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 transition-all duration-300"
+    >
+      {/* Decorative Gradient Blob */}
+      <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-bl-[100px] -mr-4 -mt-4 transition-all group-hover:scale-110" />
+      
+      <div className="relative z-10">
+        <div className="flex justify-between items-start mb-3">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+             <BookOpen className="w-5 h-5" />
+          </div>
+          <span className="px-2.5 py-1 bg-white/80 backdrop-blur-md border border-slate-100 rounded-full text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            {paper.year}
+          </span>
+        </div>
+
+        <h3 className="text-base md:text-lg font-bold text-slate-800 leading-snug mb-1 line-clamp-2 group-hover:text-indigo-600 transition-colors">
+          {paper.title}
+        </h3>
+        
+        <p className="text-xs font-medium text-slate-500 mb-4 line-clamp-1">
+          {paper.subject} • {paper.course}
+        </p>
+
+        <div className="flex items-center text-xs font-semibold text-indigo-600 group-hover:translate-x-1 transition-transform">
+          View Paper <ArrowRight className="w-3 h-3 ml-1" />
+        </div>
+      </div>
+    </motion.div>
+  </Link>
 );
 
 const SkeletonCard = () => (
@@ -92,7 +129,6 @@ interface UniqueValues {
 
 // --- SUB-COMPONENTS ---
 
-// Updated PaperCard with Animation and Local State
 const PaperCard = React.memo(({ paper, isSaved, onToggleSave, currentUserId }: { paper: QuestionPaper; isSaved: boolean; onToggleSave: (paper: QuestionPaper) => void; currentUserId?: string }) => {
   const [optimisticSaved, setOptimisticSaved] = useState(isSaved);
 
@@ -118,19 +154,20 @@ const PaperCard = React.memo(({ paper, isSaved, onToggleSave, currentUserId }: {
 
   return (
     <motion.div
+      layout
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="group relative flex flex-col h-full bg-white/80 backdrop-blur-sm border border-white/50 shadow-sm rounded-3xl overflow-hidden hover:shadow-md transition-shadow duration-200"
+      className="group relative flex flex-col h-full bg-white/70 backdrop-blur-md border border-white/60 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] rounded-[24px] overflow-hidden hover:shadow-[0_10px_30px_-10px_rgba(79,70,229,0.15)] transition-all duration-300 hover:-translate-y-1"
     >
       <div className="p-6 flex-1 flex flex-col">
         <div className="flex justify-between items-start mb-4">
-          <span className="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-100 text-indigo-600 rounded-full text-xs font-bold uppercase tracking-wider">
+          <span className="flex items-center gap-1.5 px-3 py-1 bg-slate-100/80 border border-slate-200 text-slate-600 rounded-full text-[11px] font-bold uppercase tracking-wider">
             <Calendar className="h-3 w-3" /> {paper.year}
           </span>
           <button
             onClick={handleToggle}
-            className="p-2 rounded-full hover:bg-slate-100 transition-colors text-slate-400 hover:text-indigo-500"
+            className="p-2 rounded-full hover:bg-indigo-50 transition-colors text-slate-400 hover:text-indigo-500"
           >
             <motion.div
               key={optimisticSaved ? "saved" : "unsaved"}
@@ -142,17 +179,19 @@ const PaperCard = React.memo(({ paper, isSaved, onToggleSave, currentUserId }: {
             </motion.div>
           </button>
         </div>
-        <h3 className="font-bold text-lg text-slate-800 mb-4 line-clamp-2 leading-tight flex-grow" title={paper.title}>{paper.title}</h3>
+        <h3 className="font-bold text-lg text-slate-800 mb-4 line-clamp-2 leading-snug flex-grow group-hover:text-indigo-700 transition-colors" title={paper.title}>{paper.title}</h3>
         <div className="space-y-2.5 text-xs font-medium text-slate-500">
           <div className="flex items-center gap-2"><School className="h-3.5 w-3.5 text-slate-400" /><span className="truncate">{paper.university}</span></div>
           <div className="flex items-center gap-2"><GraduationCap className="h-3.5 w-3.5 text-slate-400" /><span className="truncate">{paper.course}</span></div>
           <div className="flex items-center gap-2"><BookOpen className="h-3.5 w-3.5 text-slate-400" /><span className="truncate">{paper.subject}</span></div>
         </div>
       </div>
-      <div className="p-4 bg-white/50 border-t border-white/50 flex justify-between items-center gap-2">
-        <Link href={`/question-papers/${paper.id}`} className="flex-1 flex items-center justify-center gap-2 py-2 text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors group/link">Details <ArrowRight className="h-4 w-4 transition-transform group-hover/link:translate-x-1" /></Link>
+      <div className="p-4 bg-white/40 border-t border-white/60 flex justify-between items-center gap-2 backdrop-blur-sm">
+        <Link href={`/question-papers/${paper.id}`} className="flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors group/link bg-white/50 rounded-xl hover:bg-white">
+            Details <ArrowRight className="h-4 w-4 transition-transform group-hover/link:translate-x-1" />
+        </Link>
         <div className="w-px h-6 bg-slate-200" />
-        <a href={paper.fileUrl} target="_blank" rel="noopener noreferrer" onClick={handleDownload} className="flex-1 flex items-center justify-center gap-2 py-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50/50 rounded-xl transition-colors cursor-pointer">
+        <a href={paper.fileUrl} target="_blank" rel="noopener noreferrer" onClick={handleDownload} className="flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50/50 hover:bg-indigo-100/50 rounded-xl transition-colors cursor-pointer">
           <Download className="h-4 w-4" /> PDF
         </a>
       </div>
@@ -413,90 +452,127 @@ function QuestionPaperContent() {
       <div className="min-h-screen pt-4 pb-12 sm:pt-8 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto">
 
-          <div className="mb-6">
+          <div className="mb-3">
             <button onClick={() => router.back()} className="group flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors pl-2">
               <div className="p-2 rounded-full bg-white border border-slate-200 shadow-sm"><ArrowLeft className="h-4 w-4" /></div>
               <span className="font-medium text-sm">Back</span>
             </button>
           </div>
 
-          <header className="text-center mb-8 md:mb-10">
+          <header className="text-center mb-4 md:mb-10">
             <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-2xl md:text-5xl font-bold text-slate-900 mb-3 tracking-tight">
-              Question Paper <span className="text-indigo-600">Repository</span>
+              Question Paper <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">Repository</span>
             </motion.h1>
           </header>
 
-          {/* UPDATED: 4x4 Grid style on mobile (2 cols, 2 rows) - smaller padding/text */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4 mb-6 md:mb-8">
-            <GlassCard delay={0.0} className="flex flex-col items-center justify-center text-center py-3 md:py-5 p-0">
-              <div className="p-2 md:p-3 bg-indigo-100 rounded-full text-indigo-600 mb-1.5 md:mb-2"><FileText className="h-5 w-5 md:h-6 md:w-6" /></div>
-              <p className="text-lg md:text-2xl font-bold text-slate-800">{uniqueValues.totalCount || '-'}</p>
-              <p className="text-[10px] md:text-xs font-semibold text-slate-400 uppercase">Papers</p>
-            </GlassCard>
-            <GlassCard delay={0.1} className="flex flex-col items-center justify-center text-center py-3 md:py-5 p-0">
-              <div className="p-2 md:p-3 bg-purple-100 rounded-full text-purple-600 mb-1.5 md:mb-2"><School className="h-5 w-5 md:h-6 md:w-6" /></div>
-              <p className="text-lg md:text-2xl font-bold text-slate-800">{uniqueValues.universities.length || '-'}</p>
-              <p className="text-[10px] md:text-xs font-semibold text-slate-400 uppercase">Universities</p>
-            </GlassCard>
-            <GlassCard delay={0.2} className="flex flex-col items-center justify-center text-center py-3 md:py-5 p-0">
-              <div className="p-2 md:p-3 bg-blue-100 rounded-full text-blue-600 mb-1.5 md:mb-2"><GraduationCap className="h-5 w-5 md:h-6 md:w-6" /></div>
-              <p className="text-lg md:text-2xl font-bold text-slate-800">{uniqueValues.courses.length || '-'}</p>
-              <p className="text-[10px] md:text-xs font-semibold text-slate-400 uppercase">Courses</p>
-            </GlassCard>
-            <GlassCard delay={0.3} className="flex flex-col items-center justify-center text-center py-3 md:py-5 p-0">
-              <div className="p-2 md:p-3 bg-emerald-100 rounded-full text-emerald-600 mb-1.5 md:mb-2"><Library className="h-5 w-5 md:h-6 md:w-6" /></div>
-              <p className="text-lg md:text-2xl font-bold text-slate-800">{uniqueValues.subjects.length || '-'}</p>
-              <p className="text-[10px] md:text-xs font-semibold text-slate-400 uppercase">Subjects</p>
-            </GlassCard>
+          {/* Quick Stats Grid */}
+          <div className="grid grid-cols-4 lg:grid-cols-4 gap-2 md:gap-4 mb-4 bg-blue-100/30 border border-blue-100 p-1 rounded-4xl">
+            {[
+              { label: 'Papers', value: uniqueValues.totalCount || '-', icon: FileText, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+              { label: 'Universities', value: uniqueValues.universities.length || '-', icon: School, color: 'text-purple-600', bg: 'bg-purple-50' },
+              { label: 'Courses', value: uniqueValues.courses.length || '-', icon: GraduationCap, color: 'text-blue-600', bg: 'bg-blue-50' },
+              { label: 'Subjects', value: uniqueValues.subjects.length || '-', icon: Library, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+            ].map((stat, i) => (
+              <GlassCard key={i} delay={i * 0.1} className="flex flex-col items-center justify-center py-2 px-2">
+                <div className={`p-2 rounded-xl ${stat.bg} ${stat.color} mb-1`}><stat.icon className="h-4.5 w-4.5" /></div>
+                <p className="text-lg md:text-2xl font-bold text-slate-800">{stat.value}</p>
+                <p className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-wide">{stat.label}</p>
+              </GlassCard>
+            ))}
           </div>
 
-          {/* UPDATED: Search Section - Slimmer, Expandable Input, Side Filter */}
-          <GlassCard className="mb-4 md:mb-6 overflow-visible z-10 p-3 md:p-6">
-            <div className="flex flex-row md:flex-row gap-2 md:gap-4 items-center">
+          {/* --- SMART RECOMMENDATIONS SECTION (iOS Widget Style) --- */}
+          {currentUser && userProfile && !searchQuery && activeFilterCount === 0 && (
+            <div className="mb-1 relative">
+              {/* Premium Gradient Background for Section */}
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-100/50 via-indigo-100/50 to-purple-100/50 rounded-[2.5rem] blur-xl -z-10" />
+              
+              <div className="p-4 md:p-6 rounded-[2.5rem] border border-white/40 bg-white/30 backdrop-blur-md">
+                
+                {/* Personalized Header */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 px-2">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-5 h-5 text-indigo-600 fill-indigo-600" />
+                      <span className="text-xs font-bold uppercase tracking-widest text-indigo-600">Picked specially for you</span>
+                    </div>
+                    <h2 className="text-sm md:text-2xl font-bold text-slate-800">
+                    From <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">{userProfile.university || "Students"}</span>
+                    </h2>
+                  </div>
+                  
+                  {userProfile.course && (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/60 rounded-full border border-white shadow-sm text-xs font-semibold text-slate-600">
+                      <GraduationCap className="w-4 h-4 text-indigo-500" />
+                      {userProfile.course}
+                    </div>
+                  )}
+                </div>
+
+                {/* Horizontal Scroll Container */}
+                <div className="relative">
+                  {recLoading ? (
+                    <div className="flex gap-4 overflow-hidden pb-4">
+                      {[...Array(3)].map((_, i) => (
+                        <div key={i} className="min-w-[260px] md:min-w-[300px] h-48 bg-white/50 rounded-[24px] animate-pulse border border-white/50" />
+                      ))}
+                    </div>
+                  ) : recommendations.length > 0 ? (
+                    // Scrollable Area
+                    <div className="flex gap-4 overflow-x-auto pb-1 snap-x snap-mandatory no-scrollbar px-2 -mx-2">
+                      {recommendations.map((rec) => (
+                        <RecommendationCard key={rec.id} paper={rec} />
+                      ))}
+                      
+                    </div>
+                  ) : (
+                    <div className="text-center py-10 bg-white/40 rounded-[24px]">
+                       <p className="text-slate-500 text-sm">No personalized recommendations yet. Start exploring!</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Search & Filter Bar */}
+          <GlassCard className="mb-6 md:mb-8 overflow-visible z-20 p-2 md:p-3 sticky top-4">
+            <div className="flex flex-row gap-2 md:gap-4 items-center">
               <div className={`relative transition-all duration-300 ease-in-out ${isSearchFocused ? 'w-full' : 'flex-1'} group`}>
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
                 <input
                   type="text"
-                  placeholder="Search papers..."
+                  placeholder="Search papers by title..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onFocus={() => setIsSearchFocused(true)}
                   onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
-                  className="w-full pl-9 pr-8 py-2.5 md:py-3.5 bg-slate-50/50 border border-slate-200 rounded-xl md:rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:bg-white transition-all text-slate-700 text-sm"
+                  className="w-full pl-10 pr-10 py-3 bg-slate-50/50 hover:bg-slate-50 border-none rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all text-slate-700 text-sm font-medium placeholder:text-slate-400"
                 />
-                {searchQuery && (<button onClick={() => setSearchQuery("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-full transition-all"><X className="h-3 w-3" /></button>)}
+                {searchQuery && (<button onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-full transition-all"><X className="h-3 w-3" /></button>)}
               </div>
 
-              {/* Mobile: Filter button hides when search is focused to allow full width typing */}
               <div className={`flex gap-2 transition-all duration-300 ${isSearchFocused ? 'w-0 opacity-0 overflow-hidden md:w-auto md:opacity-100 md:overflow-visible' : 'w-auto opacity-100'}`}>
-                <button onClick={() => setShowDesktopFilters(prev => !prev)} className={`hidden md:flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-semibold transition-all border ${showDesktopFilters ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border-slate-200'}`}>
-                  <Filter className="h-4 w-4" /> <span>Filters</span>
-                  {activeFilterCount > 0 && (<span className="bg-white text-indigo-600 border border-indigo-100 text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center ml-1">{activeFilterCount}</span>)}
+                <button onClick={() => setShowDesktopFilters(prev => !prev)} className={`hidden md:flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-semibold transition-all border ${showDesktopFilters ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`}>
+                  <Filter className="h-4 w-4" /> <span>Filter</span>
+                  {activeFilterCount > 0 && (<span className="bg-indigo-600 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center ml-1">{activeFilterCount}</span>)}
                 </button>
-                <button onClick={() => setShowMobileFilters(true)} className="md:hidden flex-shrink-0 flex items-center justify-center gap-2 px-3 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl relative">
+                <button onClick={() => setShowMobileFilters(true)} className="md:hidden flex-shrink-0 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-slate-200 text-slate-700 rounded-2xl relative shadow-sm">
                   <Filter className="h-4 w-4" />
                   {activeFilterCount > 0 && (<span className="absolute -top-1 -right-1 bg-indigo-600 text-white text-[9px] font-bold rounded-full h-4 w-4 flex items-center justify-center border-2 border-white">{activeFilterCount}</span>)}
                 </button>
               </div>
             </div>
 
-            {/* UPDATED: Pro Tip - Smaller Text & Margins */}
-            <div className={`mt-2 flex items-start gap-1.5 text-[10px] md:text-xs text-slate-400 px-1 max-w-2xl transition-opacity duration-200 ${isSearchFocused ? 'opacity-0 md:opacity-100' : 'opacity-100'}`}>
-              <Info className="h-3 w-3 mt-0.5 flex-shrink-0 text-slate-300" />
-              <p>
-                <strong>Pro Tip:</strong> Search matches titles. Use <span className="font-semibold text-indigo-500">Filters</span> for University/Year.
-              </p>
-            </div>
-
             <AnimatePresence>
               {showDesktopFilters && (
                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                  <div className="pt-6 border-t border-slate-100 mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="pt-4 px-2 pb-2 mt-2 border-t border-slate-100 grid grid-cols-4 gap-4">
                     {['university', 'course', 'subject', 'year'].map(key => (
                       <div key={key}>
-                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 ml-1">{key}</label>
+                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 ml-1">{key}</label>
                         <div className="relative">
-                          <select name={key} value={filters[key as keyof Filters]} onChange={(e) => setFilters(prev => ({ ...prev, [e.target.name]: e.target.value }))} className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl appearance-none focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-700 text-sm font-medium">
+                          <select name={key} value={filters[key as keyof Filters]} onChange={(e) => setFilters(prev => ({ ...prev, [e.target.name]: e.target.value }))} className="w-full p-2.5 bg-slate-50/80 border border-slate-200 rounded-xl appearance-none focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-700 text-sm font-medium cursor-pointer hover:bg-white transition-colors">
                             <option value="">All {key}s</option>
                             {(
                               key === 'university' ? uniqueValues.universities :
@@ -505,71 +581,35 @@ function QuestionPaperContent() {
                                     uniqueValues.years
                                     || []).map((opt) => (<option key={opt} value={opt}>{opt}</option>))}
                           </select>
-                          <ChevronUp className="absolute right-3 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-400 rotate-180" />
+                          <ChevronUp className="absolute right-3 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-400 rotate-180 pointer-events-none" />
                         </div>
                       </div>
                     ))}
                   </div>
-                  <div className="flex justify-end mt-4"><button onClick={resetFilters} className="text-xs font-semibold text-red-500 hover:underline">Clear filters</button></div>
+                  <div className="flex justify-end px-2 pb-2"><button onClick={resetFilters} className="text-xs font-semibold text-rose-500 hover:text-rose-600 hover:underline">Clear all filters</button></div>
                 </motion.div>
               )}
             </AnimatePresence>
           </GlassCard>
 
-          {/* --- SMART RECOMMENDATIONS SECTION --- */}
-          {currentUser && userProfile && !searchQuery && activeFilterCount === 0 && (
-            <div className="mb-10 animate-in fade-in slide-in-from-bottom-4 duration-700 bg-amber-100 rounded-2xl pt-2">
-              <div className="flex items-center gap-2 mb-4 px-1">
-                <Sparkles className="w-5 h-5 text-amber-500 fill-amber-500 bg-amber-100 rounded-lg" />
-                <h2 className="text-md relative bg-rose-50 text-rose-500 px-3 py-1 rounded-2xl border border-rose-100/10 shadow-[0_0_10px_rgba(244,63,94,0.35)] before:absolute before:inset-0 before:rounded-lg before:rounded-r-2xl before:shadow-[0_0_20px_rgba(244,63,94,0.45)] before:opacity-60 before:-z-10">
-                  {userProfile.university ? `Picked for ${userProfile.university} Students` : "Trending Now"}
-                </h2>
-              </div>
-
-              {recLoading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {[...Array(3)].map((_, i) => <SkeletonCard key={i} />)}
-                </div>
-              ) : recommendations.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {recommendations.map((rec) => (
-                    <Link href={`/question-papers/${rec.id}`} key={rec.id}>
-                      <motion.div
-                        whileHover={{ y: -5 }}
-                        className="bg-white/80 p-4 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition-all relative overflow-hidden"
-                      >
-                        <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-indigo-100/50 to-transparent rounded-bl-full -mr-8 -mt-8" />
-
-                        <div className="flex justify-between items-start mb-2">
-                          <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-600 rounded">
-                            {rec.course}
-                          </span>
-                        </div>
-                        <h3 className="font-bold text-slate-800 mb-1 line-clamp-1">{rec.title}</h3>
-                        <p className="text-xs text-slate-500 mb-3">{rec.subject} • {rec.year} Year</p>
-                      </motion.div>
-                    </Link>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          )}
-
-          <div className="mb-6 flex flex-col md:flex-row justify-between md:items-center gap-4">
-            <h2 className="text-lg font-bold text-slate-800">
-              {loading ? 'Searching...' : searchQuery ? 'Search Results' : 'All Papers'} <span className="text-sm font-normal text-slate-400 ml-1">({papers.length})</span>
+          {/* Results Heading */}
+          <div className="mb-3 flex items-center justify-between px-2">
+            <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+              {loading ? 'Searching...' : searchQuery ? 'Search Results' : 'All Papers'} 
+              <span className="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full text-xs font-medium">{papers.length}</span>
             </h2>
             {activeFilterCount > 0 && (
-              <div className="flex flex-wrap gap-2 items-center">
+              <div className="flex flex-wrap gap-2 justify-end">
                 {(Object.keys(filters) as Array<keyof Filters>).map(key => filters[key] && (
-                  <span key={key} className="pl-3 pr-2 py-1 bg-indigo-50 border border-indigo-100 text-indigo-700 rounded-full text-xs font-semibold flex items-center gap-1.5 capitalize hover:bg-indigo-100">
-                    {key}: {filters[key]} <button onClick={() => removeFilter(key)} className="p-0.5 rounded-full hover:bg-indigo-200/50 text-indigo-500"><X className="h-3 w-3" /></button>
+                  <span key={key} className="pl-2.5 pr-1 py-0.5 bg-white border border-indigo-100 text-indigo-700 rounded-full text-[10px] font-bold flex items-center gap-1 capitalize shadow-sm">
+                    {filters[key]} <button onClick={() => removeFilter(key)} className="p-0.5 rounded-full hover:bg-indigo-50 text-indigo-400 hover:text-indigo-600"><X className="h-3 w-3" /></button>
                   </span>
                 ))}
               </div>
             )}
           </div>
 
+          {/* Main Grid */}
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {[...Array(8)].map((_, i) => <SkeletonCard key={i} />)}
@@ -588,28 +628,29 @@ function QuestionPaperContent() {
                 {loadingMore ? (
                   <>
                     <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
-                    <span className="text-xs font-medium text-slate-400">Fetching more papers...</span>
+                    <span className="text-xs font-medium text-slate-400">Loading more...</span>
                   </>
                 ) : hasMore ? (
-                  <span className="text-xs font-medium text-slate-300 animate-pulse mt-4">Scroll for more</span>
+                  <span className="text-xs font-medium text-slate-300 mt-4 opacity-50">Scroll to load more</span>
                 ) : (
-                  <span className="px-4 py-2 bg-slate-100/50 border border-slate-100 text-slate-400 rounded-full text-xs font-semibold mt-4">
-                    You've reached the end of the list
-                  </span>
+                  <div className="flex items-center gap-2 px-4 py-2 bg-slate-100/50 rounded-full mt-4">
+                    <div className="w-2 h-2 rounded-full bg-slate-300" />
+                    <span className="text-xs font-semibold text-slate-400">End of list</span>
+                  </div>
                 )}
               </div>
             </div>
           ) : (
-            <GlassCard className="py-16 text-center">
+            <div className="py-20 text-center">
               <div className="max-w-md mx-auto flex flex-col items-center">
-                <div className="h-20 w-20 bg-slate-50 border border-slate-200 rounded-full flex items-center justify-center mb-6 shadow-sm"><Search className="h-8 w-8 text-slate-400" /></div>
+                <div className="h-24 w-24 bg-white border border-slate-100 rounded-[2rem] flex items-center justify-center mb-6 shadow-xl shadow-slate-100"><Search className="h-10 w-10 text-slate-300" /></div>
                 <h3 className="text-xl font-bold text-slate-800 mb-2">No Papers Found</h3>
-                <p className="text-slate-500 text-sm mb-6 max-w-xs mx-auto leading-relaxed">
-                  We couldn't find any matches. Try checking your spelling or removing some filters to see more results.
+                <p className="text-slate-500 text-sm mb-8 max-w-xs mx-auto leading-relaxed">
+                  We couldn't find matches for your search. Try adjusting filters or keywords.
                 </p>
-                <button onClick={resetFilters} className="px-6 py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 shadow-lg transition-all">Clear Filters</button>
+                <button onClick={resetFilters} className="px-8 py-3.5 bg-slate-900 text-white font-bold rounded-2xl hover:bg-slate-800 shadow-lg shadow-slate-900/20 transition-all hover:-translate-y-1">Clear All Filters</button>
               </div>
-            </GlassCard>
+            </div>
           )}
         </div>
       </div>
@@ -618,8 +659,8 @@ function QuestionPaperContent() {
 
       <AnimatePresence>
         {showScrollTop && (
-          <motion.button initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} onClick={scrollToTop} className="fixed bottom-6 right-6 bg-slate-900 text-white p-3 rounded-full shadow-xl hover:bg-slate-800 transition-all z-30">
-            <ChevronUp className="h-5 w-5" />
+          <motion.button initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} onClick={scrollToTop} className="fixed bottom-6 right-6 bg-white text-slate-800 p-3 rounded-full shadow-2xl border border-slate-100 hover:bg-slate-50 transition-all z-30">
+            <ChevronUp className="h-6 w-6" />
           </motion.button>
         )}
       </AnimatePresence>

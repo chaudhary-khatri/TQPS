@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { 
   Clock, BookOpen, GraduationCap, School, 
   Sparkles, ArrowRight, AlertCircle, Bookmark, 
-  Moon, Sun, Calendar, AlertTriangle, PenTool, CheckCircle, BrainCircuit
+  Moon, Sun, Calendar, AlertTriangle, PenTool, 
+  ChevronLeft, Check
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext'; 
 import { db } from '@/lib/firebaseConfig';
@@ -14,20 +15,17 @@ import { doc, getDoc } from 'firebase/firestore';
 
 // --- Types ---
 type AppState = 'input' | 'generating';
+type Step = 0 | 1 | 2; 
 
 // --- Components ---
 
 const GlassCard = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
   <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    exit={{ opacity: 0, y: -20 }}
     className={`
       relative overflow-hidden
-      bg-white/80 backdrop-blur-xl 
-      border border-white/40 shadow-[0_8px_30px_rgb(0,0,0,0.04)]
-      rounded-2xl md:rounded-3xl 
-      p-5 md:p-8
+      bg-white/90 backdrop-blur-2xl 
+      border border-white/60 shadow-[0_8px_30px_rgb(0,0,0,0.08)]
+      rounded-3xl p-6 md:p-8 w-full max-w-lg mx-auto
       ${className}
     `}
   >
@@ -35,26 +33,50 @@ const GlassCard = ({ children, className = "" }: { children: React.ReactNode; cl
   </motion.div>
 );
 
+const ProgressBar = ({ step, totalSteps }: { step: number; totalSteps: number }) => {
+  const progress = ((step + 1) / totalSteps) * 100;
+  return (
+    <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mb-6">
+      <motion.div 
+        initial={{ width: 0 }}
+        animate={{ width: `${progress}%` }}
+        transition={{ duration: 0.5, type: "spring" }}
+        className="h-full bg-gradient-to-r from-blue-700 via-indigo-600 to-purple-600 rounded-full"
+      />
+    </div>
+  );
+};
+
 const SelectionCard = ({ 
   selected, 
   onClick, 
   title, 
   subtitle, 
   icon: Icon,
-  color = "blue"
+  colorType = "brand"
 }: { 
   selected: boolean; 
   onClick: () => void; 
   title: string; 
   subtitle?: string; 
   icon: any;
-  color?: "blue" | "rose" | "indigo" | "amber"
+  colorType?: "brand" | "warning" | "indigo" | "purple"
 }) => {
-  const colorClasses = {
-    blue: selected ? 'border-blue-500 bg-blue-50 text-blue-700' : 'hover:border-blue-200',
-    rose: selected ? 'border-rose-500 bg-rose-50 text-rose-700' : 'hover:border-rose-200',
-    indigo: selected ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'hover:border-indigo-200',
-    amber: selected ? 'border-amber-500 bg-amber-50 text-amber-700' : 'hover:border-amber-200',
+  
+  const getStyles = () => {
+    if (!selected) return 'border-slate-100 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50/50';
+    
+    switch (colorType) {
+      case 'warning': 
+        return 'border-rose-500 bg-rose-50 text-rose-700 shadow-md scale-[1.02] ring-1 ring-rose-500';
+      case 'indigo':
+        return 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-md scale-[1.02] ring-1 ring-indigo-600';
+      case 'purple':
+        return 'border-purple-600 bg-purple-50 text-purple-700 shadow-md scale-[1.02] ring-1 ring-purple-600';
+      case 'brand':
+      default:
+        return 'border-blue-700 bg-blue-50 text-blue-800 shadow-md scale-[1.02] ring-1 ring-blue-700';
+    }
   };
 
   return (
@@ -62,19 +84,22 @@ const SelectionCard = ({
       type="button"
       onClick={onClick}
       className={`
-        flex flex-col items-center justify-center p-3 md:p-4 rounded-xl md:rounded-2xl border-2 transition-all duration-200 w-full h-full text-center
-        ${selected ? 'shadow-md transform scale-[1.02]' : 'border-slate-100 bg-white hover:bg-slate-50 text-slate-600'}
-        ${colorClasses[color]}
+        flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all duration-200 w-full h-full text-center relative overflow-hidden group
+        ${getStyles()}
       `}
     >
-      <Icon className={`w-5 h-5 md:w-6 md:h-6 mb-1.5 md:mb-2 ${selected ? 'text-current' : 'text-slate-400'}`} />
-      <span className="font-bold text-xs md:text-sm">{title}</span>
-      {subtitle && <span className="text-[10px] opacity-70 mt-0.5 md:mt-1">{subtitle}</span>}
+      {selected && (
+        <div className="absolute top-2 right-2 text-current opacity-100 transition-opacity">
+           <Check size={14} strokeWidth={3} />
+        </div>
+      )}
+      <Icon className={`w-6 h-6 mb-2 ${selected ? 'text-current' : 'text-slate-400 group-hover:scale-110 transition-transform'}`} />
+      <span className="font-bold text-sm leading-tight">{title}</span>
+      {subtitle && <span className="text-[11px] opacity-70 mt-1 font-medium">{subtitle}</span>}
     </button>
   );
 };
 
-// --- Custom "Writing" Animation Loader (Matches Mock Test) ---
 const WritingLoader = () => {
   const lineVariants = {
     hidden: { pathLength: 0, opacity: 0 },
@@ -97,7 +122,7 @@ const WritingLoader = () => {
       <motion.div 
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="absolute inset-0 bg-white rounded-xl shadow-xl border border-slate-100 flex items-center justify-center overflow-hidden"
+        className="absolute inset-0 bg-white rounded-2xl shadow-xl border border-slate-100 flex items-center justify-center overflow-hidden"
       >
         <svg width="80" height="80" viewBox="0 0 100 100" className="opacity-80">
            <rect x="10" y="10" width="30" height="8" rx="2" fill="#E2E8F0" />
@@ -116,7 +141,7 @@ const WritingLoader = () => {
              />
            ))}
            <motion.circle 
-             cx="0" cy="0" r="3" fill="#6366F1"
+             cx="0" cy="0" r="3" fill="#4338ca"
              animate={{
                x: [10, 90, 10, 90, 10, 70],
                y: [30, 30, 45, 45, 60, 60],
@@ -127,11 +152,11 @@ const WritingLoader = () => {
         </svg>
       </motion.div>
       <motion.div 
-         animate={{ y: [0, -5, 0], opacity: [0.5, 1, 0.5] }} 
-         transition={{ duration: 2, repeat: Infinity }}
-         className="absolute -right-2 -top-2 bg-indigo-100 p-1.5 rounded-full border border-indigo-200"
+          animate={{ y: [0, -5, 0], opacity: [0.5, 1, 0.5] }} 
+          transition={{ duration: 2, repeat: Infinity }}
+          className="absolute -right-2 -top-2 bg-blue-100 p-2 rounded-full border border-blue-200"
       >
-         <PenTool className="w-4 h-4 text-indigo-600" />
+         <PenTool className="w-4 h-4 text-blue-700" />
       </motion.div>
     </div>
   );
@@ -149,7 +174,9 @@ interface PrepFormData {
 export default function LastMinutePrepPage() {
   const router = useRouter();
   const { user } = useAuth();
+  
   const [appState, setAppState] = useState<AppState>('input');
+  const [currentStep, setCurrentStep] = useState<Step>(0);
   
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [error, setError] = useState('');
@@ -164,7 +191,6 @@ export default function LastMinutePrepPage() {
     timeAvailable: '1_night'
   });
 
-  // --- Fetch Profile ---
   useEffect(() => {
     const fetchUserProfile = async () => {
       if (!user) return;
@@ -190,7 +216,6 @@ export default function LastMinutePrepPage() {
     fetchUserProfile();
   }, [user]);
 
-  // --- Loading Text Animation ---
   useEffect(() => {
     if (appState === 'generating') {
       const texts = [
@@ -208,8 +233,7 @@ export default function LastMinutePrepPage() {
     }
   }, [appState, formData.timeAvailable]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     if (!user) {
         setError("Please login to use this feature.");
         return;
@@ -219,9 +243,7 @@ export default function LastMinutePrepPage() {
     setError('');
 
     try {
-      // ✅ Now sending userId as required by the new Credit System
       const payload = { ...formData, userId: user.uid };
-      
       const response = await fetch('/api/last-minute-prep/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -231,7 +253,6 @@ export default function LastMinutePrepPage() {
       const data = await response.json();
       
       if (!response.ok) {
-          // If limit reached, show specific error
           if (data.isLimitReached) {
               throw new Error(data.error || "Limit reached");
           }
@@ -244,7 +265,7 @@ export default function LastMinutePrepPage() {
     } catch (err: any) {
       console.error("Generation error:", err);
       setError(err.message || "Something went wrong.");
-      setAppState('input'); // Go back to input on error
+      setAppState('input');
     }
   };
 
@@ -252,21 +273,176 @@ export default function LastMinutePrepPage() {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
+  const nextStep = () => {
+      if (currentStep === 0 && (!formData.university || !formData.course)) {
+          setError("Please fill in your University and Course.");
+          return;
+      }
+      if (currentStep === 1 && (!formData.subject || !formData.semester)) {
+          setError("Please enter Subject and select a Semester.");
+          return;
+      }
+      setError('');
+      setCurrentStep(prev => (prev + 1) as Step);
+  };
+
+  const prevStep = () => setCurrentStep(prev => (prev - 1) as Step);
+
+  // --- Step Content ---
+
+  const StepOneContent = () => (
+      <div className="space-y-5 animate-in slide-in-from-right duration-300">
+          <div className="text-center mb-6">
+              <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-3 text-blue-700 shadow-sm">
+                  <School size={24} />
+              </div>
+              <h2 className="text-xl font-bold text-slate-800">Academic Context</h2>
+              <p className="text-sm text-slate-500">Where are you studying?</p>
+          </div>
+          
+          <div className="space-y-4">
+              <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-blue-900/60 uppercase tracking-wider ml-1">University / Board</label>
+                  <div className="relative group">
+                    <School className="absolute left-4 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-blue-700 transition-colors" />
+                    <input 
+                        name="university"
+                        value={formData.university}
+                        onChange={handleChange}
+                        placeholder="e.g. Mumbai University"
+                        className="w-full pl-12 pr-4 py-3.5 bg-slate-50/50 border border-slate-200 rounded-2xl focus:bg-white focus:border-blue-700 focus:ring-4 focus:ring-blue-700/10 outline-none transition-all font-medium text-slate-800"
+                    />
+                  </div>
+              </div>
+              <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-blue-900/60 uppercase tracking-wider ml-1">Course / Degree</label>
+                  <div className="relative group">
+                    <GraduationCap className="absolute left-4 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-blue-700 transition-colors" />
+                    <input 
+                        name="course"
+                        value={formData.course}
+                        onChange={handleChange}
+                        placeholder="e.g. B.Tech Computer Science"
+                        className="w-full pl-12 pr-4 py-3.5 bg-slate-50/50 border border-slate-200 rounded-2xl focus:bg-white focus:border-blue-700 focus:ring-4 focus:ring-blue-700/10 outline-none transition-all font-medium text-slate-800"
+                    />
+                  </div>
+              </div>
+          </div>
+      </div>
+  );
+
+  const StepTwoContent = () => (
+    <div className="space-y-5 animate-in slide-in-from-right duration-300">
+        <div className="text-center mb-6">
+            <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto mb-3 text-indigo-700 shadow-sm">
+                <BookOpen size={24} />
+            </div>
+            <h2 className="text-xl font-bold text-slate-800">The Challenge</h2>
+            <p className="text-sm text-slate-500">What are we hacking today?</p>
+        </div>
+
+        <div className="space-y-5">
+            <div className="space-y-1.5">
+                <label className="text-xs font-bold text-blue-900/60 uppercase tracking-wider ml-1">Subject Name</label>
+                <div className="relative group">
+                  <Bookmark className="absolute left-4 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-blue-700 transition-colors" />
+                  <input 
+                      name="subject"
+                      value={formData.subject}
+                      onChange={handleChange}
+                      placeholder="e.g. Data Structures"
+                      className="w-full pl-12 pr-4 py-3.5 bg-slate-50/50 border border-slate-200 rounded-2xl focus:bg-white focus:border-blue-700 focus:ring-4 focus:ring-blue-700/10 outline-none transition-all font-medium text-slate-800"
+                      autoFocus
+                  />
+                </div>
+            </div>
+
+            <div className="space-y-2">
+                <label className="text-xs font-bold text-blue-900/60 uppercase tracking-wider ml-1">Select Semester</label>
+                <div className="grid grid-cols-4 gap-2">
+                    {[1,2,3,4,5,6,7,8].map(sem => (
+                        <button
+                            key={sem}
+                            type="button"
+                            onClick={() => setFormData(prev => ({ ...prev, semester: sem.toString() }))}
+                            className={`
+                                py-3 rounded-xl font-bold text-sm transition-all active:scale-95
+                                ${formData.semester === sem.toString() 
+                                    ? 'bg-gradient-to-r from-blue-700 to-indigo-600 text-white shadow-lg shadow-blue-700/30 ring-2 ring-offset-2 ring-blue-700' 
+                                    : 'bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700 border border-slate-100'}
+                            `}
+                        >
+                            {sem}
+                        </button>
+                    ))}
+                </div>
+            </div>
+        </div>
+    </div>
+  );
+
+  const StepThreeContent = () => (
+    <div className="space-y-6 animate-in slide-in-from-right duration-300">
+         <div className="text-center mb-6">
+            <div className="w-12 h-12 bg-purple-50 rounded-2xl flex items-center justify-center mx-auto mb-3 text-purple-700 shadow-sm">
+                <Clock size={24} />
+            </div>
+            <h2 className="text-xl font-bold text-slate-800">Time Crunch</h2>
+            <p className="text-sm text-slate-500">Be honest, how much time do you have?</p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+             <SelectionCard 
+                title="Panic Mode" 
+                subtitle="< 5 Hours"
+                icon={AlertTriangle} 
+                colorType="warning" 
+                selected={formData.timeAvailable === '4_hours'} 
+                onClick={() => setFormData(prev => ({ ...prev, timeAvailable: '4_hours' }))} 
+            />
+            <SelectionCard 
+                title="1 Night" 
+                subtitle="Standard"
+                icon={Moon} 
+                colorType="brand" 
+                selected={formData.timeAvailable === '1_night'} 
+                onClick={() => setFormData(prev => ({ ...prev, timeAvailable: '1_night' }))} 
+            />
+            <SelectionCard 
+                title="2 Days" 
+                subtitle="Balanced"
+                icon={Sun} 
+                colorType="indigo" 
+                selected={formData.timeAvailable === '2_days'} 
+                onClick={() => setFormData(prev => ({ ...prev, timeAvailable: '2_days' }))} 
+            />
+            <SelectionCard 
+                title="1 Week" 
+                subtitle="Detailed"
+                icon={Calendar} 
+                colorType="purple" 
+                selected={formData.timeAvailable === '1_week'} 
+                onClick={() => setFormData(prev => ({ ...prev, timeAvailable: '1_week' }))} 
+            />
+        </div>
+    </div>
+  );
+
   return (
-    // Changed: flex-col and padding adjustments for mobile scrollability
-    <div className="min-h-screen relative font-sans text-slate-800 flex flex-col items-center md:justify-center pt-8 pb-10 px-4 md:p-4">
+    // UPDATED LAYOUT CONTAINER
+    // Mobile: justify-start, pt-4 (Near Top)
+    // Desktop: md:justify-center, md:pt-0 (Centered)
+    <div className="min-h-screen relative font-sans text-slate-800 flex flex-col items-center justify-start md:justify-center px-4 pt-4 md:pt-0 md:p-6 overflow-hidden">
       
-      {/* Background Ambience */}
       <div className="fixed inset-0 -z-10 bg-[#F5F7FA]">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-300/20 blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-purple-300/20 blur-[120px]" />
-        <div className="absolute top-[40%] left-[40%] w-[20%] h-[20%] rounded-full bg-indigo-300/10 blur-[100px]" />
+        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-blue-600/10 blur-[100px]" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-600/10 blur-[100px]" />
+        <div className="absolute top-[40%] left-[40%] w-[20%] h-[20%] rounded-full bg-indigo-500/10 blur-[80px]" />
       </div>
 
-      <div className="w-full max-w-3xl">
+      <div className="w-full max-w-lg">
         <AnimatePresence mode="wait">
           
-          {/* STATE: GENERATING */}
           {appState === 'generating' && (
             <motion.div 
               key="generating"
@@ -284,182 +460,63 @@ export default function LastMinutePrepPage() {
                   key={loadingText}
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="text-slate-500 font-medium min-h-[24px]"
+                  className="text-blue-600/80 font-medium min-h-[24px]"
               >
                 {loadingText}
               </motion.p>
             </motion.div>
           )}
 
-          {/* STATE: INPUT FORM */}
           {appState === 'input' && (
-            <GlassCard key="input">
-              {/* Header */}
-              <div className="flex items-center justify-between mb-6 md:mb-8">
-                <div>
-                   <h1 className="text-xl md:text-3xl font-bold text-slate-900 flex items-center gap-2">
-                     <Sparkles className="w-5 h-5 md:w-6 md:h-6 text-indigo-500 fill-current" />
-                     Last Minute Prep
-                   </h1>
-                   <p className="text-sm md:text-base text-slate-500 mt-1">AI-Powered Exam Strategy & Roadmap.</p>
-                </div>
-                <div className="hidden md:block">
-                   <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center border border-indigo-100">
-                      <BrainCircuit className="w-6 h-6 text-indigo-600" />
-                   </div>
-                </div>
+            <GlassCard key="input" className="min-h-[500px] flex flex-col">
+              <div className="flex items-center justify-between mb-4">
+                 {currentStep > 0 ? (
+                    <button onClick={prevStep} className="p-2 -ml-2 hover:bg-slate-100 rounded-full text-slate-500 transition-colors">
+                        <ChevronLeft size={24} />
+                    </button>
+                 ) : (
+                    <div className="p-2 -ml-2">
+                        <Sparkles className="w-6 h-6 text-blue-700 fill-blue-700/20" />
+                    </div>
+                 )}
+                 <div className="bg-slate-100 px-3 py-1 rounded-full text-xs font-bold text-slate-500">
+                    Step {currentStep + 1} of 3
+                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-6 md:space-y-8">
-                
-                {/* Personalization Context */}
-                <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 rounded-xl md:rounded-2xl p-3 md:p-4 flex items-start gap-3 md:gap-4">
-                  <div className="bg-white p-2 rounded-lg md:rounded-xl shadow-sm flex-shrink-0">
-                    <GraduationCap className="w-5 h-5 md:w-6 md:h-6 text-indigo-600" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs md:text-sm font-bold text-indigo-900">Student Profile</h3>
-                    {loadingProfile ? (
-                        <div className="h-4 w-32 md:w-48 bg-indigo-200/50 rounded animate-pulse mt-1"></div>
-                    ) : (
-                        <p className="text-xs md:text-sm text-indigo-700 mt-0.5 leading-relaxed">
-                            Generating strategy for <strong>{formData.course || "General"}</strong> at <strong>{formData.university || "University"}</strong>.
-                        </p>
-                    )}
-                  </div>
+              <ProgressBar step={currentStep} totalSteps={3} />
+
+              {error && (
+                <div className="mb-4 p-3 bg-rose-50 text-rose-600 text-xs font-medium rounded-xl flex items-center gap-2 border border-rose-100 animate-pulse">
+                  <AlertCircle size={16} />
+                  {error}
                 </div>
+              )}
 
-                {/* Section 1: Academic Details */}
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-1.5 md:space-y-2">
-                      <label className="text-sm font-bold text-slate-700">Subject Name</label>
-                      <div className="relative group">
-                        <BookOpen className="absolute left-3.5 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
-                        <input 
-                          name="subject"
-                          value={formData.subject}
-                          onChange={handleChange}
-                          placeholder="e.g. Computer Networks"
-                          // text-base used to prevent iOS zoom
-                          className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium text-base md:text-sm"
-                          required
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-1.5 md:space-y-2">
-                        <label className="text-sm font-bold text-slate-700">Semester</label>
-                        <div className="relative">
-                            <select
-                                name="semester"
-                                value={formData.semester}
-                                onChange={handleChange}
-                                className="w-full px-4 py-3 pl-4 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all appearance-none font-medium cursor-pointer text-base md:text-sm"
-                                required
-                            >
-                                <option value="" disabled>Select Semester</option>
-                                {[1,2,3,4,5,6,7,8].map(n => (
-                                    <option key={n} value={n}>Semester {n}</option>
-                                ))}
-                            </select>
-                            <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-                                <ArrowRight size={16} className="rotate-90" />
-                            </div>
-                        </div>
-                    </div>
-                  </div>
-                  
-                  {/* Hidden/Auto-filled fields (University/Course) */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-1.5 md:space-y-2">
-                         <label className="text-sm font-bold text-slate-700">University or Board</label>
-                         <div className="relative group">
-                            <School className="absolute left-3.5 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
-                            <input 
-                                name="university"
-                                value={formData.university}
-                                onChange={handleChange}
-                                placeholder="e.g. Mumbai University"
-                                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium text-base md:text-sm"
-                                required
-                            />
-                         </div>
-                      </div>
-                      <div className="space-y-1.5 md:space-y-2">
-                         <label className="text-sm font-bold text-slate-700">Course or Class</label>
-                         <div className="relative group">
-                            <Bookmark className="absolute left-3.5 top-3.5 w-5 h-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
-                            <input 
-                                name="course"
-                                value={formData.course}
-                                onChange={handleChange}
-                                placeholder="e.g. B.Tech"
-                                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium text-base md:text-sm"
-                                required
-                            />
-                         </div>
-                      </div>
-                  </div>
-                </div>
+              <div className="flex-1">
+                 {currentStep === 0 && <StepOneContent />}
+                 {currentStep === 1 && <StepTwoContent />}
+                 {currentStep === 2 && <StepThreeContent />}
+              </div>
 
-                <div className="h-px bg-slate-100" />
-
-                {/* Section 2: Time Available Selector */}
-                <div className="space-y-3">
-                    <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                        <Clock size={16} className="text-indigo-500" /> Time Remaining
-                    </label>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
-                        <SelectionCard 
-                            title="Panic Mode" 
-                            subtitle="< 5 Hours"
-                            icon={AlertTriangle} 
-                            color="rose"
-                            selected={formData.timeAvailable === '4_hours'} 
-                            onClick={() => setFormData(prev => ({ ...prev, timeAvailable: '4_hours' }))} 
-                        />
-                        <SelectionCard 
-                            title="1 Night" 
-                            subtitle="Standard"
-                            icon={Moon} 
-                            color="indigo"
-                            selected={formData.timeAvailable === '1_night'} 
-                            onClick={() => setFormData(prev => ({ ...prev, timeAvailable: '1_night' }))} 
-                        />
-                        <SelectionCard 
-                            title="2 Days" 
-                            subtitle="Balanced"
-                            icon={Sun} 
-                            color="amber"
-                            selected={formData.timeAvailable === '2_days'} 
-                            onClick={() => setFormData(prev => ({ ...prev, timeAvailable: '2_days' }))} 
-                        />
-                        <SelectionCard 
-                            title="1 Week" 
-                            subtitle="Detailed"
-                            icon={Calendar} 
-                            color="blue"
-                            selected={formData.timeAvailable === '1_week'} 
-                            onClick={() => setFormData(prev => ({ ...prev, timeAvailable: '1_week' }))} 
-                        />
-                    </div>
-                </div>
-
-                {error && (
-                  <div className="p-4 bg-rose-50 text-rose-600 text-sm rounded-xl flex items-center gap-3 border border-rose-100 animate-in slide-in-from-top-2">
-                    <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                    {error}
-                  </div>
-                )}
-
-                <button 
-                  type="submit"
-                  className="w-full py-3.5 md:py-4 bg-blue-900 text-white rounded-xl md:rounded-2xl font-bold text-base md:text-lg hover:bg-slate-800 hover:shadow-xl hover:shadow-slate-900/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 group"
-                >
-                  <Sparkles className="w-5 h-5 group-hover:-translate-y-1 transition-transform text-amber-400" />
-                  Generate Roadmap
-                </button>
-              </form>
+              <div className="mt-8 pt-6 border-t border-slate-100">
+                  {currentStep < 2 ? (
+                      <button 
+                        onClick={nextStep}
+                        className="w-full py-4 bg-blue-800 text-white rounded-2xl font-bold text-lg hover:bg-blue-800 shadow-xl shadow-blue-900/10 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                      >
+                        Next Step <ArrowRight size={20} />
+                      </button>
+                  ) : (
+                      <button 
+                        onClick={handleSubmit}
+                        className="w-full py-4 bg-gradient-to-r from-blue-800 via-indigo-700 to-purple-700 text-white rounded-2xl font-bold text-lg hover:shadow-lg hover:shadow-indigo-500/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 group"
+                      >
+                        <Sparkles className="w-5 h-5 text-amber-200 fill-amber-200 animate-pulse" />
+                        Generate Roadmap
+                      </button>
+                  )}
+              </div>
             </GlassCard>
           )}
         </AnimatePresence>

@@ -3,13 +3,13 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, Variants, AnimatePresence } from "framer-motion";
+import { motion, Variants } from "framer-motion";
 import { 
   FileText, Laptop, LayoutDashboard, 
   Users, IndianRupee, ChevronRight, 
   ShieldCheck, ArrowRight, HelpCircle, Phone, 
   Info, Lock, FileSignature, Sparkles, Bot, Library, Rss,
-  Zap, MoveRight
+  Zap, MoveRight, Star
 } from "lucide-react";
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Pagination, EffectFade } from 'swiper/modules';
@@ -21,12 +21,13 @@ import 'swiper/css/effect-fade';
 // --- CONFIGURATION ---
 
 const CORE_SERVICES = [
-  { id: "prep", title: "Exam Rescue", icon: <Sparkles className="w-6 h-6 text-rose-600" />, bg: "from-rose-100 to-rose-50", border: "border-rose-200", href: "/last-minute-prep", isNew: true },
-  { id: "ai-notes", title: "AI Notes", icon: <Bot className="w-6 h-6 text-purple-600" />, bg: "from-purple-100 to-purple-50", border: "border-purple-200", href: "/ai-notes", isNew: true },
-  { id: "notes", title: "Notes", icon: <Library className="w-6 h-6 text-indigo-600" />, bg: "from-indigo-100 to-indigo-50", border: "border-indigo-200", href: "/notes", isNew: false },
-  { id: "tests", title: "Mock Test", icon: <Laptop className="w-6 h-6 text-amber-600" />, bg: "from-amber-100 to-amber-50", border: "border-amber-200", href: "/mock-test", isNew: false },
-  { id: "papers", title: "Papers", icon: <FileText className="w-6 h-6 text-blue-600" />, bg: "from-blue-100 to-blue-50", border: "border-blue-200", href: "/question-papers", isNew: false },
-  { id: "forum", title: "Forum", icon: <Users className="w-6 h-6 text-teal-600" />, bg: "from-teal-100 to-teal-50", border: "border-teal-200", href: "/forum", isNew: false },
+  // Added 'recommended: true' to guide first-time users
+  { id: "prep", title: "Exam Rescue", icon: <Sparkles className="w-6 h-6 md:w-7 md:h-7" />, color: "text-rose-600", bgHover: "group-hover:bg-rose-50/80", href: "/last-minute-prep", isNew: true, recommended: true },
+  { id: "ai-notes", title: "AI Notes", icon: <Bot className="w-6 h-6 md:w-7 md:h-7" />, color: "text-purple-600", bgHover: "group-hover:bg-purple-50/80", href: "/ai-notes", isNew: true },
+  { id: "notes", title: "Study Notes", icon: <Library className="w-6 h-6 md:w-7 md:h-7" />, color: "text-indigo-600", bgHover: "group-hover:bg-indigo-50/80", href: "/notes", isNew: false },
+  { id: "tests", title: "AI Mock Test", icon: <Laptop className="w-6 h-6 md:w-7 md:h-7" />, color: "text-amber-600", bgHover: "group-hover:bg-amber-50/80", href: "/mock-test", isNew: false },
+  { id: "papers", title: "PYQ Papers", icon: <FileText className="w-6 h-6 md:w-7 md:h-7" />, color: "text-blue-600", bgHover: "group-hover:bg-blue-50/80", href: "/question-papers", isNew: false },
+  { id: "forum", title: "Forum", icon: <Users className="w-6 h-6 md:w-7 md:h-7" />, color: "text-teal-600", bgHover: "group-hover:bg-teal-50/80", href: "/forum", isNew: false },
 ];
 
 const HELP_LINKS = [
@@ -168,42 +169,61 @@ const HeroCarousel = () => {
   );
 };
 
-// NEW: iOS Style Service Widget with advanced animations
-const ServiceWidget = ({ item }: { item: typeof CORE_SERVICES[0] }) => (
-  <Link href={item.href} className="block relative group">
-    <motion.div
-      whileHover={{ scale: 1.05, y: -4 }}
-      whileTap={{ scale: 0.90 }}
-      transition={{ type: "spring", stiffness: 400, damping: 17 }}
-      className="flex flex-col items-center justify-center"
-    >
+// --- ENHANCED SERVICE WIDGET (With Recommendation Glow) ---
+const ServiceWidget = ({ item }: { item: any }) => (
+  <Link href={item.href} className="relative group block h-full w-full">
+    <div className="flex flex-col items-center justify-center h-full">
       <div className={`
-        relative w-16 h-16 md:w-20 md:h-20 rounded-[1.2rem] flex items-center justify-center 
-        bg-gradient-to-br ${item.bg} border ${item.border}
-        shadow-[0_10px_20px_-10px_rgba(0,0,0,0.1)] 
-        group-hover:shadow-[0_20px_30px_-10px_rgba(0,0,0,0.15)] 
-        transition-all duration-300
+        relative w-[72px] h-[72px] md:w-20 md:h-20 
+        rounded-[26px]
+        flex items-center justify-center 
+        
+        bg-gradient-to-br from-white/70 via-white/40 to-white/30
+        backdrop-blur-xl saturate-200
+        
+        border 
+        ${item.recommended ? 'border-rose-200 ring-2 ring-rose-100 ring-offset-2 ring-offset-white/50' : 'border-white/60'}
+        
+        shadow-[inset_0_1px_0_0_rgba(255,255,255,0.6),0_8px_20px_-4px_rgba(0,0,0,0.1)]
+        
+        transition-all duration-300 ease-out
+        group-hover:scale-105 group-hover:-translate-y-1
+        group-active:scale-95 group-active:brightness-95
+        
+        ${item.bgHover}
       `}>
-         {/* Glass shine effect */}
-         <div className="absolute inset-0 rounded-[1.2rem] bg-gradient-to-tr from-white/0 via-white/40 to-white/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-         
          {/* Icon */}
-         <div className="relative z-10 transform transition-transform duration-300 group-hover:scale-110">
+         <div className={`
+           relative z-10 transition-transform duration-300 
+           group-hover:scale-110 group-hover:-rotate-3
+           ${item.color}
+         `}>
            {item.icon}
          </div>
 
-         {/* New Badge */}
-         {item.isNew && (
-           <span className="absolute -top-2 -right-2 px-2 py-0.5 bg-rose-500 text-white text-[10px] font-bold rounded-full shadow-lg border-2 border-white animate-bounce">
-             NEW
+         {/* Badges */}
+         {item.isNew && !item.recommended && (
+           <span className="absolute -top-1 -right-1 flex h-4 w-4">
+             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+             <span className="relative inline-flex rounded-full h-4 w-4 bg-rose-500 border-2 border-white shadow-sm"></span>
            </span>
+         )}
+
+         {/* Recommendation Badge (Star) */}
+         {item.recommended && (
+            <div className="absolute -top-2 -right-2 bg-gradient-to-r from-rose-500 to-orange-500 text-white p-1 rounded-full border-2 border-white shadow-md z-20 animate-bounce">
+                <Star size={10} fill="currentColor" />
+            </div>
          )}
       </div>
       
-      <span className="mt-2 text-[11px] md:text-sm font-semibold text-slate-600 text-center tracking-tight leading-tight group-hover:text-slate-900 transition-colors">
+      <span className={`
+        mt-3 text-[11px] md:text-[13px] font-semibold text-center tracking-wide transition-colors
+        ${item.recommended ? 'text-rose-600 font-bold' : 'text-slate-600 group-hover:text-slate-900'}
+      `}>
         {item.title}
       </span>
-    </motion.div>
+    </div>
   </Link>
 );
 
@@ -240,7 +260,7 @@ const HeroSection = ({ isLoggedIn, stats }: { isLoggedIn: boolean, stats: any })
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-indigo-300 to-purple-300">Academic Journey</span>
             </h1>
             <p className="text-base md:text-xl text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed px-2 md:px-0 font-light">
-              Verified papers, premium notes, and intelligent AI tools designed to help you study smarter, not harder.
+              AI-generated notes, mock tests, and smart roadmaps to help you ace every exam.
             </p>
           </motion.div>
 
@@ -264,8 +284,8 @@ const HeroSection = ({ isLoggedIn, stats }: { isLoggedIn: boolean, stats: any })
 
         <div className="lg:col-span-5 relative hidden lg:block">
            <motion.div initial={{ opacity: 0, scale: 0.8, rotate: 6 }} animate={{ opacity: 1, scale: 1, rotate: 6 }} transition={{ duration: 0.8 }} className="relative z-10 w-full aspect-[4/5] max-w-md mx-auto">
-              <div className="absolute inset-0 bg-indigo-600 rounded-[2rem] transform translate-x-6 translate-y-6 opacity-30 blur-2xl" />
-              <HeroCarousel />
+             <div className="absolute inset-0 bg-indigo-600 rounded-[2rem] transform translate-x-6 translate-y-6 opacity-30 blur-2xl" />
+             <HeroCarousel />
            </motion.div>
         </div>
       </div>
@@ -273,7 +293,6 @@ const HeroSection = ({ isLoggedIn, stats }: { isLoggedIn: boolean, stats: any })
   </section>
 );
 
-// Updated Quick Actions Section with iOS Glassmorphism
 const QuickActionsSection = () => (
   <section className="relative z-20 -mt-20 md:-mt-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto mb-12">
     <motion.div 
@@ -281,18 +300,40 @@ const QuickActionsSection = () => (
       animate={{ opacity: 1, y: 0 }} 
       transition={{ duration: 0.6, delay: 0.3 }} 
       className="
-        bg-white/60 backdrop-blur-3xl saturate-150 border border-white/50 
-        shadow-[0_20px_40px_rgba(0,0,0,0.05)] rounded-[2.5rem] p-6 md:p-10
+        bg-white/60 backdrop-blur-3xl saturate-150 
+        border border-white/50 
+        shadow-[0_20px_40px_-10px_rgba(0,0,0,0.08)] 
+        rounded-[32px] overflow-hidden
       "
     >
-      <div className="flex items-center justify-between mb-8 px-2">
-         <h2 className="text-xl md:text-2xl font-bold text-slate-800 flex items-center gap-3">
-           <div className="p-2 bg-indigo-100/50 rounded-xl text-indigo-600"><LayoutDashboard size={24} /></div>
+      {/* Header */}
+      <div className="px-6 py-5 md:px-10 md:py-6 flex items-center justify-between">
+         <h2 className="text-lg md:text-xl font-bold text-slate-800 flex items-center gap-3 tracking-tight">
+           <LayoutDashboard className="w-5 h-5 text-indigo-500" />
            Quick Actions
          </h2>
       </div>
-      <div className="grid grid-cols-3 md:grid-cols-6 gap-y-8 gap-x-4 md:gap-8">
-         {CORE_SERVICES.map((service) => <ServiceWidget key={service.id} item={service} />)}
+
+      {/* Separator */}
+      <div className="w-full h-px bg-slate-200/60" />
+
+      {/* Grid Area */}
+      <div className="p-6 md:p-10">
+        <div className="grid grid-cols-3 md:grid-cols-6 relative gap-y-6 md:gap-y-0">
+          
+          {/* Vertical Dividers */}
+          <div className="hidden md:block absolute inset-y-0 left-[16.66%] w-px bg-slate-100" />
+          <div className="hidden md:block absolute inset-y-0 left-[33.33%] w-px bg-slate-100" />
+          <div className="hidden md:block absolute inset-y-0 left-[50%] w-px bg-slate-100" />
+          <div className="hidden md:block absolute inset-y-0 left-[66.66%] w-px bg-slate-100" />
+          <div className="hidden md:block absolute inset-y-0 left-[83.33%] w-px bg-slate-100" />
+
+          {CORE_SERVICES.map((service, index) => (
+             <div key={service.id} className="relative p-1 md:p-4 flex justify-center">
+                <ServiceWidget item={service} />
+             </div>
+          ))}
+        </div>
       </div>
     </motion.div>
   </section>
@@ -301,31 +342,29 @@ const QuickActionsSection = () => (
 const DetailedFeaturesSection = () => (
   <section className="py-8 md:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
      <div className="text-center mb-10 md:mb-16">
-        <span className="text-indigo-600 font-bold text-xs md:text-sm uppercase tracking-widest mb-2 block">Powerful Tools</span>
-        <h2 className="text-3xl md:text-5xl font-bold text-slate-900 mb-4 tracking-tight">Everything You Need to Excel</h2>
-        <p className="text-slate-500 text-sm md:text-lg max-w-2xl mx-auto leading-relaxed">
-          Explore our complete ecosystem designed to simplify your study routine.
-        </p>
+       <span className="text-indigo-600 font-bold text-xs md:text-sm uppercase tracking-widest mb-2 block"> AI Powered</span>
+       <h2 className="text-2xl md:text-5xl font-bold text-slate-900 mb-4 tracking-tight">Explore Powerful Tools</h2>
      </div>
 
      {/* Mobile Scroll Hint */}
      <div className="md:hidden flex items-center justify-end px-2 mb-3 text-indigo-500 text-xs font-semibold animate-pulse">
-        <span>Swipe to explore</span>
-        <MoveRight className="w-3 h-3 ml-1" />
+       <span>Swipe to explore</span>
+       <MoveRight className="w-3 h-3 ml-1" />
      </div>
 
+     {/* Added padding-right to container to show peeking card */}
      <motion.div 
        variants={containerVariants}
        initial="hidden"
        whileInView="visible"
        viewport={{ once: true, margin: "-100px" }}
-       className="flex overflow-x-auto gap-4 pb-8 -mx-4 px-4 snap-x snap-mandatory md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-8 md:overflow-visible md:pb-0 md:mx-0 md:px-0 scrollbar-hide"
+       className="flex overflow-x-auto gap-4 pb-8 -mx-4 px-4 snap-x snap-mandatory md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-8 md:overflow-visible md:pb-0 md:mx-0 md:px-0 scrollbar-hide pr-12 md:pr-0"
      >
        {FEATURE_CARDS.map((feature) => (
          <motion.div 
-            key={feature.id}
-            variants={itemVariants} 
-            className={`min-w-[85vw] md:min-w-0 snap-center group relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br ${feature.gradient} text-white shadow-xl hover:shadow-2xl transition-all duration-300 ${feature.colSpan}`}
+           key={feature.id}
+           variants={itemVariants} 
+           className={`min-w-[85vw] md:min-w-0 snap-center group relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br ${feature.gradient} text-white shadow-xl hover:shadow-2xl transition-all duration-300 ${feature.colSpan}`}
          >
             <div className="absolute inset-0 bg-white/10 opacity-10" />
             <div className="absolute -right-20 -bottom-20 w-64 h-64 bg-white/10 rounded-full blur-3xl group-hover:scale-110 transition-transform duration-700" />
